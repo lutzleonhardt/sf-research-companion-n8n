@@ -1,0 +1,11 @@
+{
+  "extends": "./tsconfig.json",
+  "compilerOptions": {
+    "noEmit": false,
+    "rootDir": "nodes",
+    "outDir": "build/nodes",
+    "rewriteRelativeImportExtensions": true,
+    "types": []
+  },
+  "include": ["nodes"]
+}

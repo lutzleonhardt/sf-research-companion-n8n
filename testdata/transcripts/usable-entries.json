@@ -1,0 +1,6 @@
+[
+  { "speaker": "Host", "start": 0, "end": 4.5, "text": "Willkommen zur synthetischen Folge über Testspiel." },
+  { "speaker": "Gast", "start": 4.5, "end": 12, "text": "Danke, ich habe das Modul damals selbst gespielt." },
+  { "start": 12, "end": 18.25, "text": "Dieser Eintrag hat keinen Sprecher." },
+  { "speaker": "Host", "start": 18.25, "end": 3725.5, "text": "Wie das Schild genau funktioniert, wissen wir nicht." }
+]

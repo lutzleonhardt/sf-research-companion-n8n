@@ -1,0 +1,19 @@
+{
+  "name": "sf-research-companion-n8n",
+  "private": true,
+  "type": "module",
+  "engines": {
+    "node": ">=22.18"
+  },
+  "scripts": {
+    "build": "tsc -p tsconfig.build.json",
+    "test": "tsc && vitest run",
+    "node-code": "npm run --silent build && node tools/print-node-code.ts",
+    "copy:prepare-transcript": "npm run --silent build && node tools/print-node-code.ts prepare-transcript | wl-copy && echo 'Code of Prepare Transcript copied to the clipboard.'"
+  },
+  "devDependencies": {
+    "@types/node": "^22.20.8",
+    "typescript": "^7.1.2",
+    "vitest": "^4.1.12"
+  }
+}

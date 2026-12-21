@@ -11,6 +11,8 @@ Lutz creates by hand in the n8n Cloud UI. The agent cannot reach the instance
 (no API on the trial): it gives node settings, Lutz executes steps, reports the
 outputs, and exports the workflow as JSON into `workflows/`. Node names given
 in a task are fixed; code and the export check refer to nodes by name.
+Repository code is TypeScript. A Code node is a module in `nodes/`; the code
+pasted into n8n is generated from it (`docs/n8n-setup.md`).
 
 - Evidence: automated tests for repository logic; for behavior inside n8n the
   recorded result of a manual execution in the task log.
@@ -42,15 +44,19 @@ prompt text.
 
 Repository (agent):
 
-- Set up the repository for plain JavaScript (ES modules) with vitest as the
-  test runner. Install from the public npm registry
-  (`https://registry.npmjs.org`) so that the lockfile holds no other registry
-  address. Ignore `node_modules`.
-- Write the body of the Code node `Prepare Transcript` as one file. Its content
-  is pasted into the node unchanged, so it is a function body, not a module: it
-  reads its input through the n8n global `$input` and ends with a top-level
-  `return`.
-- Contract of the body:
+- Set up the repository for TypeScript (ES modules, strict) with vitest as the
+  test runner; the type check is part of `npm test`. Install from the public
+  npm registry (`https://registry.npmjs.org`) so that the lockfile holds no
+  other registry address. Ignore `node_modules` and the build output.
+- Write the Code node `Prepare Transcript` as one module that imports types
+  only and uses no Node.js API. Its default export is the function that does
+  the work; it takes the n8n global `$input` as its parameter.
+- Generate the code that is pasted into the node: compile the module to
+  JavaScript, turn the default export into a local function, and add a
+  top-level `return` that hands on its result for `$input`. One npm script
+  prints the generated code for a node name, and one per node copies it to
+  the clipboard; both compile first.
+- Contract of the function:
   - Input: the transcript entries delivered by `Fetch Transcript`, each
     `{ speaker, start, end, text }` with times in seconds.
   - Output: exactly one item `{ segments, promptText }`.
@@ -60,13 +66,15 @@ Repository (agent):
   - `promptText` has one line per segment, `[#index start-end] [speaker] text`.
     The `[speaker]` part is left out when there is none.
   - An entry without text, or without numeric `start` and `end`, is left out.
-    If no usable entry remains, the body throws, which fails the execution.
-- Tests execute the file text the way n8n does, with the n8n globals replaced
-  by stubs. Fixtures are synthetic and use the published transcript shape.
+    If no usable entry remains, the function throws, which fails the execution.
+- Tests import the module and call the function with a stub for `$input`. One
+  test executes the generated code the way n8n does and compares its result
+  with the direct call. Fixtures are synthetic and use the published transcript
+  shape.
 - Add an automated check over every exported workflow in `workflows/`: the code
-  stored in each Code node equals the repository file for that node, and the
-  export carries no pinned data. Prove both failure cases with synthetic export
-  fixtures.
+  stored in each Code node equals the code generated from that node's module,
+  and the export carries no pinned data. Prove both failure cases with
+  synthetic export fixtures.
 - Start the setup notes: how a workflow export is produced and imported, and
   that pinned data is removed before exporting.
 
@@ -86,13 +94,14 @@ n8n (Lutz, guided by the agent):
     `https://audio.podigee-cdn.net/2682652-m-e184bf5471b7abc6f8779a587e4bc8e8.mp3?source=feed`
 - `Has Transcript`: IF, true when `transcriptUrl` is not empty. The false
   branch stays unconnected in this task.
-- `Fetch Transcript`: HTTP Request, GET on `transcriptUrl`, Retry on Fail on.
-- `Prepare Transcript`: Code, JavaScript, Run Once for All Items, body pasted
-  from the repository.
+- `Fetch Transcript`: HTTP Request, GET on `transcriptUrl`, option Response
+  Format JSON, Retry on Fail on.
+- `Prepare Transcript`: Code, JavaScript, Run Once for All Items, generated
+  code pasted from the clipboard.
 - Order: build up to `Fetch Transcript`, execute it, and report the output
   shape (number of items and their keys, no text). The agent then settles how
-  the body reads its input. Paste the body, execute, and report the segment
-  count and the number of prompt lines.
+  the function reads its input. Paste the generated code, execute, and report
+  the segment count and the number of prompt lines.
 - Remove pinned data, download the workflow as JSON, and save it as this
   workflow's export.
 
@@ -123,10 +132,13 @@ the number of transcript entries.
 
 **Key Locations**
 
-- New: `package.json`, `.gitignore`
-- New: `nodes/prepare-transcript.js`
-- New: `test/prepare-transcript.test.js`, `test/workflow-exports.test.js`,
-  `test/support/` (runner for node bodies)
+- New: `package.json`, `.gitignore`, `.npmrc`, `tsconfig.json`,
+  `tsconfig.build.json`, `vitest.config.ts`
+- New: `nodes/prepare-transcript.ts`
+- New: `tools/node-code.ts`, `tools/print-node-code.ts`
+- New: `test/prepare-transcript.test.ts`, `test/workflow-exports.test.ts`,
+  `test/support/` (build before tests, runner for generated node code,
+  export check)
 - New: `testdata/transcripts/`, `testdata/exports/` (synthetic)
 - New: `workflows/sf-analyze-episode.json` (exported by Lutz)
 - New: `docs/n8n-setup.md`
@@ -144,12 +156,13 @@ the number of transcript entries.
 - n8n Cloud Code node: JavaScript, no npm modules, no HTTP, no file access.
   `$input.all()` returns the input items, each with its data under `json`. The
   node returns a list of `{ json: ... }` items.
-- Unverified: whether the HTTP Request node hands a top-level JSON array on as
-  one item per element or as a single item. Observe it before settling the
-  input handling.
-- Unverified: an export stores a Code node's code under `parameters.jsCode` for
-  nodes of type `n8n-nodes-base.code`, and pinned data under a top-level
-  `pinData`. Confirm against the first export.
+- Observed on 2026-12-21: the CDN serves the transcript as
+  `application/octet-stream`, so the HTTP Request node with autodetect hands on
+  one item with a binary file. With Response Format JSON it hands a top-level
+  JSON array on as one item per element (1,367 items for the example episode).
+- Confirmed with the first export on 2026-12-21: a Code node has the type
+  `n8n-nodes-base.code` and stores its code under `parameters.jsCode`; pinned
+  data sits under a top-level `pinData`, which is `{}` when nothing is pinned.
 - Trial: 14 days from registration, 1,000 production executions, no API, and
   the instance is deleted afterwards. Per the n8n docs, manual executions do
   not count.
@@ -215,8 +228,8 @@ shows a structured `findings` list instead of free text.
 **Key Locations**
 
 - New: `prompts/extract-findings.system.md`, `schemas/findings.schema.json`
-- New: `test/findings-schema.test.js`
-- Existing after Task 1: `test/workflow-exports.test.js`, `testdata/exports/`,
+- New: `test/findings-schema.test.ts`
+- Existing after Task 1: `test/workflow-exports.test.ts`, `testdata/exports/`,
   `package.json`, `workflows/sf-analyze-episode.json`, `docs/n8n-setup.md`
 - Reference, exists: `../sf-research-companion/src/lib/analysis/prompt.ts`
   (`ANALYSIS_SYSTEM_PROMPT`, German, three modes; only the full-episode mode
@@ -265,8 +278,8 @@ the analysis.
 
 Repository (agent):
 
-- Write the body of the Code node `Verify Evidence` as one file, pasted into
-  the node unchanged.
+- Write the Code node `Verify Evidence` as one module, like
+  `Prepare Transcript`; the pasted code is generated from it.
 - Inputs: the findings list from the output of `Extract Findings`, `segments`
   from the node `Prepare Transcript`, and `guid` and `title` of the episode
   from the node `Has Transcript`.
@@ -320,8 +333,8 @@ extraction output: `droppedCount` rises by one and `keptCount` stays the same.
 
 **Key Locations**
 
-- New: `nodes/verify-evidence.js`, `test/verify-evidence.test.js`
-- Existing after Task 2: `test/workflow-exports.test.js`, `testdata/`,
+- New: `nodes/verify-evidence.ts`, `test/verify-evidence.test.ts`
+- Existing after Task 2: `test/workflow-exports.test.ts`, `testdata/`,
   `schemas/findings.schema.json`, `workflows/sf-analyze-episode.json`
 - Reference, exists: `../sf-research-companion/src/lib/analysis/validate.ts`
   (`normalizeEvidenceText`, `quoteAppearsInSpan`,
@@ -423,7 +436,7 @@ In n8n, run the example episode twice and open the Data tables tab:
 **Key Locations**
 
 - Existing after Task 3: `workflows/sf-analyze-episode.json`,
-  `test/workflow-exports.test.js`, `testdata/exports/`, `docs/n8n-setup.md`,
+  `test/workflow-exports.test.ts`, `testdata/exports/`, `docs/n8n-setup.md`,
   `prompts/extract-findings.system.md`
 
 **Key Discoveries**

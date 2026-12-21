@@ -1,0 +1,163 @@
+{
+  "name": "SF Analyze Episode",
+  "nodes": [
+    {
+      "parameters": {
+        "mode": "raw",
+        "jsonOutput": "{\n  \"guid\": \"83b059e0033a706b0bdaea5d3f0b7a0c\",\n  \"title\": \"Jet Set Radio (SSF 103)\",\n  \"publishedAt\": \"2026-12-17T08:29:11Z\",\n  \"episodeUrl\": \"https://podcastd45a61.podigee.io/535-neue-episode\",\n  \"transcriptUrl\": \"https://main.podigee-cdn.net/uploads/u4307/560f62aa-caaa-4c1a-ad63-552cb6e5c108.json\",\n  \"audioUrl\": \"https://audio.podigee-cdn.net/2682652-m-e184bf5471b7abc6f8779a587e4bc8e8.mp3?source=feed\"\n}",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.5,
+      "position": [
+        -1008,
+        -304
+      ],
+      "id": "d6e752c0-f6ef-4dcb-8e5c-0e734fd03245",
+      "name": "Manual Episode"
+    },
+    {
+      "parameters": {},
+      "type": "n8n-nodes-base.manualTrigger",
+      "typeVersion": 1,
+      "position": [
+        -1232,
+        -304
+      ],
+      "id": "986bdbde-76f4-4ca9-89d8-c00fe7487313",
+      "name": "Run On Demand"
+    },
+    {
+      "parameters": {
+        "url": "={{ $json.transcriptUrl }}",
+        "options": {
+          "response": {
+            "response": {
+              "responseFormat": "json"
+            }
+          }
+        }
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.5,
+      "position": [
+        -448,
+        -400
+      ],
+      "id": "bec0a1ae-8480-4bfd-9293-d16a625f01a9",
+      "name": "Fetch Transcript",
+      "retryOnFail": true
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 4
+          },
+          "conditions": [
+            {
+              "id": "4e36fa9a-75ed-438a-b957-6f1ea1448e20",
+              "leftValue": "={{ $json.transcriptUrl }}",
+              "rightValue": "",
+              "operator": {
+                "type": "string",
+                "operation": "notEmpty",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.4,
+      "position": [
+        -672,
+        -304
+      ],
+      "id": "4ae359d6-2926-472a-8520-ee52710fc3e4",
+      "name": "Has Transcript"
+    },
+    {
+      "parameters": {
+        "jsCode": "function isUsable(entry) {\n    const hasText = typeof entry.text === 'string' && entry.text.trim() !== '';\n    return hasText && Number.isFinite(entry.start) && Number.isFinite(entry.end);\n}\nfunction speakerOf(entry) {\n    return typeof entry.speaker === 'string' && entry.speaker !== '' ? entry.speaker : null;\n}\nfunction promptLine(segment) {\n    const speakerPart = segment.speaker ? ` [${segment.speaker}]` : '';\n    return `[#${segment.index} ${segment.start}-${segment.end}]${speakerPart} ${segment.text}`;\n}\nconst runNode = function prepareTranscript($input) {\n    const segments = $input\n        .all()\n        .map((item) => item.json)\n        .filter(isUsable)\n        .map((entry, index) => ({\n        index,\n        start: entry.start,\n        end: entry.end,\n        speaker: speakerOf(entry),\n        text: entry.text,\n    }));\n    if (segments.length === 0) {\n        throw new Error('Transcript has no usable entry');\n    }\n    return [{ json: { segments, promptText: segments.map(promptLine).join('\\n') } }];\n}\n\nreturn runNode($input);"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        -176,
+        -400
+      ],
+      "id": "59ece629-c5e5-4292-a3e4-edc463379b7f",
+      "name": "Prepare Transcript"
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "Run On Demand": {
+      "main": [
+        [
+          {
+            "node": "Manual Episode",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Manual Episode": {
+      "main": [
+        [
+          {
+            "node": "Has Transcript",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Has Transcript": {
+      "main": [
+        [
+          {
+            "node": "Fetch Transcript",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Fetch Transcript": {
+      "main": [
+        [
+          {
+            "node": "Prepare Transcript",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Prepare Transcript": {
+      "main": [
+        []
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1",
+    "binaryMode": "separate"
+  },
+  "versionId": "e3f8cd24-1a26-46d4-acab-af58d7410f75",
+  "meta": {
+    "instanceId": "0070cdd513af1660cdd38d16fc5c8485f8c00def0e85982cb0ad8e56b93da362"
+  },
+  "nodeGroups": [],
+  "id": "aAdm2q3KDihWNLF2",
+  "tags": []
+}

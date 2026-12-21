@@ -386,10 +386,14 @@ Only two pieces of logic are code: `Prepare Transcript` and `Verify Evidence`.
 If `Map Transcription Result` turns out to need code, it follows the same
 rules.
 
-- Each Code node body lives in one file and is pasted into the node unchanged.
-- Tests execute that file body with stubbed n8n globals, so the tested text is
-  the text that runs in n8n. Fixtures come from the predecessor's
-  `testdata/fixtures/m3`.
+- Each Code node lives in one TypeScript module that imports types only. The
+  code pasted into the node is generated from it: the module is compiled to
+  JavaScript, and its default export becomes a local function that a top-level
+  `return` calls.
+- Tests import the module and call its function with stubbed n8n globals. One
+  test per node executes the generated code, and the export check compares each
+  export with it, so the tested code is the code that runs in n8n. Fixtures
+  come from the predecessor's `testdata/fixtures/m3`.
 - The system prompt and the output schema are versioned as files.
 - Workflows are exported from n8n as JSON and committed. The exports are the
   source of truth for the wiring.

@@ -1,0 +1,30 @@
+{
+  "name": "Synthetic export: Code node differs from the repository",
+  "nodes": [
+    {
+      "parameters": {},
+      "type": "n8n-nodes-base.manualTrigger",
+      "typeVersion": 1,
+      "position": [0, 0],
+      "id": "00000000-0000-4000-8000-000000000001",
+      "name": "Run On Demand"
+    },
+    {
+      "parameters": {
+        "jsCode": "return [{ json: { segments: [], promptText: '' } }];"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [220, 0],
+      "id": "00000000-0000-4000-8000-000000000002",
+      "name": "Prepare Transcript"
+    }
+  ],
+  "connections": {
+    "Run On Demand": {
+      "main": [[{ "node": "Prepare Transcript", "type": "main", "index": 0 }]]
+    }
+  },
+  "pinData": {},
+  "settings": { "executionOrder": "v1" }
+}

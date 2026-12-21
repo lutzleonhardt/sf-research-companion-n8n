@@ -1,0 +1,30 @@
+{
+  "name": "Synthetic export: pinned data left in",
+  "nodes": [
+    {
+      "parameters": {},
+      "type": "n8n-nodes-base.manualTrigger",
+      "typeVersion": 1,
+      "position": [0, 0],
+      "id": "00000000-0000-4000-8000-000000000001",
+      "name": "Run On Demand"
+    },
+    {
+      "parameters": {},
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [220, 0],
+      "id": "00000000-0000-4000-8000-000000000002",
+      "name": "Manual Episode"
+    }
+  ],
+  "connections": {
+    "Run On Demand": {
+      "main": [[{ "node": "Manual Episode", "type": "main", "index": 0 }]]
+    }
+  },
+  "pinData": {
+    "Manual Episode": [{ "json": { "guid": "synthetic-guid", "title": "Synthetic episode" } }]
+  },
+  "settings": { "executionOrder": "v1" }
+}

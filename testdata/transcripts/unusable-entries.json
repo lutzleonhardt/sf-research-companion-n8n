@@ -1,0 +1,11 @@
+[
+  { "speaker": "Host", "start": 0, "end": 4, "text": "Erster brauchbarer Eintrag." },
+  { "speaker": "Host", "start": 4, "end": 6, "text": "" },
+  { "speaker": "Gast", "start": 6, "end": 8, "text": "   " },
+  { "speaker": "Gast", "start": 8, "end": 10 },
+  { "speaker": "Host", "start": 10, "end": 14, "text": "Zweiter brauchbarer Eintrag." },
+  { "speaker": "Host", "start": "14", "end": 16, "text": "Startzeit als Text." },
+  { "speaker": "Gast", "start": 16, "text": "Ohne Endzeit." },
+  { "speaker": "Gast", "start": 18, "end": null, "text": "Endzeit ist null." },
+  { "speaker": "Gast", "start": 20, "end": 24, "text": "Dritter brauchbarer Eintrag." }
+]
