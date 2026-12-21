@@ -55,6 +55,6 @@ describe('Prepare Transcript', () => {
   it('returns the same result when its generated node code runs the way n8n runs it', async () => {
     const $input = inputWith(readTranscript('usable-entries'));
 
-    expect(await runNodeCode('Prepare Transcript', $input)).toEqual(prepareTranscript($input));
+    expect(await runNodeCode('nodes/prepare-transcript.ts', $input)).toEqual(prepareTranscript($input));
   });
 });

@@ -13,6 +13,9 @@ outputs, and exports the workflow as JSON into `workflows/`. Node names given
 in a task are fixed; code and the export check refer to nodes by name.
 Repository code is TypeScript. A Code node is a module in `nodes/`; the code
 pasted into n8n is generated from it (`docs/n8n-setup.md`).
+`tools/node-contents.ts` lists what is pasted into which node; every node that
+takes content from the repository gets an entry there, and
+`npm run paste-list` shows what to paste where.
 
 - Evidence: automated tests for repository logic; for behavior inside n8n the
   recorded result of a manual execution in the task log.
@@ -185,8 +188,14 @@ Repository (agent):
   `quote`, `whyOpen`, `howResearchCouldHelp` (non-empty strings), and
   `segmentStart`, `segmentEnd` (integers, 0 or greater).
 - Test the schema with a JSON Schema validator as dev dependency.
-- Extend the export check: the system message of `Extract Findings` equals the
-  prompt file, and the schema of `Findings Schema` equals the schema file.
+- Write the user message as a file as well. It holds the n8n expressions for
+  the episode title and `promptText`.
+- Extend the export check: the system message and the user message of
+  `Extract Findings` equal their prompt files, and the schema of
+  `Findings Schema` equals the schema file.
+- Keep the assignment of repository files to nodes in one list,
+  `tools/node-contents.ts`: node name, node type, field to paste into, source
+  file. `npm run paste-list` and the export check read it.
 - Add the OpenAI credential and the model to the setup notes.
 
 n8n (Lutz, guided by the agent):
@@ -227,8 +236,11 @@ shows a structured `findings` list instead of free text.
 
 **Key Locations**
 
-- New: `prompts/extract-findings.system.md`, `schemas/findings.schema.json`
+- New: `prompts/extract-findings.system.md`, `prompts/extract-findings.user.md`,
+  `schemas/findings-schema.json`
 - New: `test/findings-schema.test.ts`
+- New: `tools/node-contents.ts`, `test/node-contents.test.ts`;
+  `tools/print-node-code.ts` becomes `tools/paste-list.ts`
 - Existing after Task 1: `test/workflow-exports.test.ts`, `testdata/exports/`,
   `package.json`, `workflows/sf-analyze-episode.json`, `docs/n8n-setup.md`
 - Reference, exists: `../sf-research-companion/src/lib/analysis/prompt.ts`
@@ -335,7 +347,7 @@ extraction output: `droppedCount` rises by one and `keptCount` stays the same.
 
 - New: `nodes/verify-evidence.ts`, `test/verify-evidence.test.ts`
 - Existing after Task 2: `test/workflow-exports.test.ts`, `testdata/`,
-  `schemas/findings.schema.json`, `workflows/sf-analyze-episode.json`
+  `schemas/findings-schema.json`, `workflows/sf-analyze-episode.json`
 - Reference, exists: `../sf-research-companion/src/lib/analysis/validate.ts`
   (`normalizeEvidenceText`, `quoteAppearsInSpan`,
   `validateFindingsAgainstSegments`, `speakerForValidatedQuote`)

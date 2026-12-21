@@ -1,0 +1,39 @@
+{
+  "name": "Synthetic export: the messages of the chain differ from the repository",
+  "nodes": [
+    {
+      "parameters": {},
+      "type": "n8n-nodes-base.manualTrigger",
+      "typeVersion": 1,
+      "position": [0, 0],
+      "id": "00000000-0000-4000-8000-000000000001",
+      "name": "Run On Demand"
+    },
+    {
+      "parameters": {
+        "promptType": "define",
+        "text": "=A user message that was edited in n8n.",
+        "hasOutputParser": true,
+        "messages": {
+          "messageValues": [
+            {
+              "message": "Prompt version: n8n-v1\n\nA system message that was edited in n8n."
+            }
+          ]
+        }
+      },
+      "type": "@n8n/n8n-nodes-langchain.chainLlm",
+      "typeVersion": 1.9,
+      "position": [220, 0],
+      "id": "00000000-0000-4000-8000-000000000002",
+      "name": "Extract Findings"
+    }
+  ],
+  "connections": {
+    "Run On Demand": {
+      "main": [[{ "node": "Extract Findings", "type": "main", "index": 0 }]]
+    }
+  },
+  "pinData": {},
+  "settings": { "executionOrder": "v1" }
+}

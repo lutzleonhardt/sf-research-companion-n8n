@@ -1,6 +1,6 @@
 import { readdirSync, readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
-import { nodeCode } from '../tools/node-code.ts';
+import { CODE, LLM_CHAIN, OUTPUT_PARSER, textToPaste } from '../tools/node-contents.ts';
 import { findExportProblems } from './support/workflow-export-check.ts';
 import type { WorkflowExport } from './support/workflow-export-check.ts';
 
@@ -10,8 +10,23 @@ const syntheticExportsDirectory = new URL('../testdata/exports/', import.meta.ur
 const readExport = (fileName: string, directory: URL): WorkflowExport =>
   JSON.parse(readFileSync(new URL(fileName, directory), 'utf8'));
 
+const SYSTEM_MESSAGE_DIFFERS =
+  'field "Chat Messages → System" of node "Extract Findings" differs from prompts/extract-findings.system.md';
+const USER_MESSAGE_DIFFERS =
+  'field "Prompt (User Message)" of node "Extract Findings" differs from prompts/extract-findings.user.md';
+
+// The chain as an export holds it when both messages come from the repository.
+const extractFindingsWith = (userMessage: string) => ({
+  name: 'Extract Findings',
+  type: LLM_CHAIN,
+  parameters: {
+    text: userMessage,
+    messages: { messageValues: [{ message: textToPaste('prompts/extract-findings.system.md') }] },
+  },
+});
+
 describe('exported workflows', () => {
-  it('hold the repository code in every Code node and carry no pinned data', () => {
+  it('hold what the repository pastes into their nodes and carry no pinned data', () => {
     const problemsByFile: Record<string, string[]> = {};
     for (const fileName of readdirSync(workflowsDirectory)) {
       const problems = findExportProblems(readExport(fileName, workflowsDirectory));
@@ -25,13 +40,19 @@ describe('exported workflows', () => {
 });
 
 describe('export check', () => {
-  it('accepts an export whose Code node holds the code generated from its module', () => {
+  it('accepts an export whose nodes hold the text the repository pastes into them', () => {
     const cleanExport = {
       nodes: [
         {
           name: 'Prepare Transcript',
-          type: 'n8n-nodes-base.code',
-          parameters: { jsCode: nodeCode('Prepare Transcript') },
+          type: CODE,
+          parameters: { jsCode: textToPaste('nodes/prepare-transcript.ts') },
+        },
+        extractFindingsWith(`=${textToPaste('prompts/extract-findings.user.md')}`),
+        {
+          name: 'Findings Schema',
+          type: OUTPUT_PARSER,
+          parameters: { inputSchema: textToPaste('schemas/findings-schema.json') },
         },
       ],
       pinData: {},
@@ -40,11 +61,64 @@ describe('export check', () => {
     expect(findExportProblems(cleanExport)).toEqual([]);
   });
 
+  it('does not count whitespace at the end of the text a node holds', () => {
+    const parserWithFinalLineBreak = {
+      name: 'Findings Schema',
+      type: OUTPUT_PARSER,
+      parameters: { inputSchema: `${textToPaste('schemas/findings-schema.json')}\n` },
+    };
+
+    expect(findExportProblems({ nodes: [parserWithFinalLineBreak] })).toEqual([]);
+  });
+
   it('reports a Code node whose code differs from the generated code (T1-AC-04)', () => {
     const problems = findExportProblems(readExport('code-differs.json', syntheticExportsDirectory));
 
     expect(problems).toEqual([
-      'code of node "Prepare Transcript" differs from the code generated from its module',
+      'field "JavaScript" of node "Prepare Transcript" differs from nodes/prepare-transcript.ts',
+    ]);
+  });
+
+  it('reports a chain whose messages differ from its prompt files (T2-AC-03)', () => {
+    const problems = findExportProblems(
+      readExport('chain-messages-differ.json', syntheticExportsDirectory),
+    );
+
+    expect(problems).toEqual([SYSTEM_MESSAGE_DIFFERS, USER_MESSAGE_DIFFERS]);
+  });
+
+  it('reports a chain without messages (T2-AC-03)', () => {
+    const chainWithoutMessages = { name: 'Extract Findings', type: LLM_CHAIN, parameters: {} };
+
+    expect(findExportProblems({ nodes: [chainWithoutMessages] })).toEqual([
+      SYSTEM_MESSAGE_DIFFERS,
+      USER_MESSAGE_DIFFERS,
+    ]);
+  });
+
+  it('reports a user message that is a fixed value instead of an expression', () => {
+    const chainWithFixedUserMessage = extractFindingsWith(
+      textToPaste('prompts/extract-findings.user.md'),
+    );
+
+    expect(findExportProblems({ nodes: [chainWithFixedUserMessage] })).toEqual([
+      USER_MESSAGE_DIFFERS,
+    ]);
+  });
+
+  it('reports a parser whose schema differs from its schema file (T2-AC-03)', () => {
+    const problems = findExportProblems(readExport('schema-differs.json', syntheticExportsDirectory));
+
+    expect(problems).toEqual([
+      'field "Input Schema" of node "Findings Schema" differs from schemas/findings-schema.json',
+    ]);
+  });
+
+  it('reports a node that takes content from the repository but has no entry in the list', () => {
+    const renamedParser = { name: 'Renamed Schema', type: OUTPUT_PARSER, parameters: {} };
+
+    expect(findExportProblems({ nodes: [renamedParser] })).toEqual([
+      'node "Renamed Schema" has no entry in tools/node-contents.ts',
     ]);
   });
 

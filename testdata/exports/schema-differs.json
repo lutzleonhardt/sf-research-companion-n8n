@@ -1,0 +1,19 @@
+{
+  "name": "Synthetic export: schema differs from the repository",
+  "nodes": [
+    {
+      "parameters": {
+        "schemaType": "manual",
+        "inputSchema": "{\n  \"type\": \"object\",\n  \"required\": [\"findings\"],\n  \"properties\": {\n    \"findings\": { \"type\": \"array\" }\n  }\n}"
+      },
+      "type": "@n8n/n8n-nodes-langchain.outputParserStructured",
+      "typeVersion": 1.3,
+      "position": [0, 0],
+      "id": "00000000-0000-4000-8000-000000000001",
+      "name": "Findings Schema"
+    }
+  ],
+  "connections": {},
+  "pinData": {},
+  "settings": { "executionOrder": "v1" }
+}

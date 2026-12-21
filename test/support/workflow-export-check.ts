@@ -1,10 +1,36 @@
-import { nodeCode } from '../../tools/node-code.ts';
+import {
+  CODE,
+  LLM_CHAIN,
+  NODE_CONTENTS,
+  OUTPUT_PARSER,
+  textToPaste,
+} from '../../tools/node-contents.ts';
+import type { Field } from '../../tools/node-contents.ts';
 
-const CODE_NODE_TYPE = 'n8n-nodes-base.code';
+/** A chat message of a Basic LLM Chain. */
+interface ChatMessage {
+  type?: string;
+  message?: string;
+}
+
+interface ExportedNode {
+  name: string;
+  type: string;
+  parameters: {
+    /** Code node: the code it runs. */
+    jsCode?: string;
+    /** Basic LLM Chain: the user message. */
+    text?: string;
+    /** Basic LLM Chain: the messages sent before the user message. */
+    messages?: { messageValues?: ChatMessage[] };
+    /** Structured Output Parser: the JSON Schema as text. */
+    inputSchema?: string;
+  };
+}
 
 /** The parts of an n8n workflow export that the check reads. */
 export interface WorkflowExport {
-  nodes: Array<{ name: string; type: string; parameters: { jsCode?: string } }>;
+  nodes: ExportedNode[];
   pinData?: Record<string, unknown>;
 }
 
@@ -18,10 +44,69 @@ export function findExportProblems(workflowExport: WorkflowExport): string[] {
   }
 
   for (const node of workflowExport.nodes) {
-    if (node.type === CODE_NODE_TYPE && node.parameters.jsCode !== nodeCode(node.name)) {
-      problems.push(`code of node "${node.name}" differs from the code generated from its module`);
-    }
+    problems.push(...differencesFromRepository(node));
   }
 
   return problems;
+}
+
+const TYPES_WITH_CONTENT: string[] = [CODE, LLM_CHAIN, OUTPUT_PARSER];
+
+/**
+ * Names what keeps a node from matching the repository. Every node of a type that takes content
+ * from the repository needs an entry in the list, so a renamed or new node cannot go unchecked.
+ */
+function differencesFromRepository(node: ExportedNode): string[] {
+  if (!TYPES_WITH_CONTENT.includes(node.type)) {
+    return [];
+  }
+
+  const contents = NODE_CONTENTS.filter((content) => content.node === node.name);
+  if (contents.length === 0) {
+    return [`node "${node.name}" has no entry in tools/node-contents.ts`];
+  }
+
+  const differences: string[] = [];
+  for (const content of contents) {
+    // Whitespace at the end does not count: a field can end with a line break that n8n does not show.
+    const heldText = textHeldBy(node, content.field)?.trimEnd();
+    if (heldText !== textToPaste(content.file)) {
+      differences.push(`field "${content.field}" of node "${node.name}" differs from ${content.file}`);
+    }
+  }
+  return differences;
+}
+
+/** The text an exported node holds in a field that the repository fills. */
+function textHeldBy(node: ExportedNode, field: Field): string | undefined {
+  switch (field) {
+    case 'JavaScript':
+      return node.parameters.jsCode;
+    case 'Chat Messages → System':
+      return systemMessageOf(node);
+    case 'Prompt (User Message)':
+      return expressionTextOf(node.parameters.text);
+    case 'Input Schema':
+      return node.parameters.inputSchema;
+  }
+}
+
+// n8n's name for a system message. It is the default, so a message without a type is one too.
+const SYSTEM_MESSAGE_TYPE = 'SystemMessagePromptTemplate';
+
+function isSystemMessage(message: ChatMessage): boolean {
+  return message.type === undefined || message.type === SYSTEM_MESSAGE_TYPE;
+}
+
+function systemMessageOf(node: ExportedNode): string | undefined {
+  const messages = node.parameters.messages?.messageValues ?? [];
+  return messages.find(isSystemMessage)?.message;
+}
+
+/**
+ * The text of a field in expression mode, which an export marks with a leading `=`. A fixed value
+ * yields nothing, because n8n would not fill in its placeholders.
+ */
+function expressionTextOf(value: string | undefined): string | undefined {
+  return value?.startsWith('=') ? value.slice(1) : undefined;
 }

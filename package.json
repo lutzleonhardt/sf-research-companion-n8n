@@ -8,11 +8,11 @@
   "scripts": {
     "build": "tsc -p tsconfig.build.json",
     "test": "tsc && vitest run",
-    "node-code": "npm run --silent build && node tools/print-node-code.ts",
-    "copy:prepare-transcript": "npm run --silent build && node tools/print-node-code.ts prepare-transcript | wl-copy && echo 'Code of Prepare Transcript copied to the clipboard.'"
+    "paste-list": "npm run --silent build && node tools/paste-list.ts"
   },
   "devDependencies": {
     "@types/node": "^22.20.8",
+    "ajv": "^8.20.0",
     "typescript": "^7.1.2",
     "vitest": "^4.1.12"
   }

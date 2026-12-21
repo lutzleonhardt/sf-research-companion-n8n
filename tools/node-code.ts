@@ -1,14 +1,14 @@
 import { readFileSync } from 'node:fs';
 
-const compiledNodesDirectory = new URL('../build/nodes/', import.meta.url);
+const repositoryRoot = new URL('../', import.meta.url);
 
 /**
- * Returns the code to paste into the Code node `nodeName`, taken from its compiled module:
- * `Prepare Transcript` or `prepare-transcript` → `build/nodes/prepare-transcript.js`. n8n runs
- * the code as a function body, which cannot hold `export` and must end with a top-level `return`.
+ * Returns the code to paste into a Code node, taken from the compiled form of its module:
+ * `nodes/prepare-transcript.ts` → `build/nodes/prepare-transcript.js`. n8n runs the code as a
+ * function body, which cannot hold `export` and must end with a top-level `return`.
  */
-export function nodeCode(nodeName: string): string {
-  const fileName = `${nodeName.toLowerCase().replaceAll(' ', '-')}.js`;
-  const compiledModule = readFileSync(new URL(fileName, compiledNodesDirectory), 'utf8');
+export function nodeCode(moduleFile: string): string {
+  const compiledFile = `build/${moduleFile.replace(/\.ts$/, '.js')}`;
+  const compiledModule = readFileSync(new URL(compiledFile, repositoryRoot), 'utf8');
   return `${compiledModule.replace('export default ', 'const runNode = ')}\nreturn runNode($input);`;
 }
