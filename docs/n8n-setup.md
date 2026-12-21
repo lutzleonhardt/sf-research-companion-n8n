@@ -42,8 +42,15 @@ keeps each node as an ordinary TypeScript module instead, so that the compiler
 checks it and tests import it, and generates the node's code from that module.
 
 - A node module imports types only and cannot use Node.js APIs. Its default
-  export is the function that does the work; it takes the n8n global `$input`
-  as its parameter.
+  export is the function that does the work. The generated code calls it with
+  the n8n globals `$input` and `$`; a module declares those it uses as
+  parameters, under these names.
+- A further export, such as a list that a test compares with a schema, becomes
+  a plain declaration in the generated code.
+- A module reads the output of another node with `$('Node Name')`: the name
+  as a string literal in single quotes, directly in the call. n8n reads these
+  calls from the code text to decide which nodes' data the code gets, and the
+  export check reads them the same way.
 - The text to paste is the generated file in `build/paste/`, which
   `npm run paste-list` writes, not the module itself.
 
@@ -83,7 +90,8 @@ checks it and tests import it, and generates the node's code from that module.
 3. Save the file in `workflows/` under the name given above.
 4. Run `npm test`. The export check fails when a node holds another text than
    its entry in `tools/node-contents.ts` yields, when a Code, Basic LLM Chain
-   or Structured Output Parser node has no entry, or when the export still
+   or Structured Output Parser node has no entry, when a Code node reads a
+   node by name that the workflow does not contain, or when the export still
    carries pinned data.
 
 ## Importing a workflow

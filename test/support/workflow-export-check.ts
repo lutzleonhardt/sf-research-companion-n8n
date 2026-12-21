@@ -43,8 +43,10 @@ export function findExportProblems(workflowExport: WorkflowExport): string[] {
     problems.push(`pinned data on: ${pinnedNodeNames.join(', ')}`);
   }
 
+  const nodeNames = workflowExport.nodes.map((node) => node.name);
   for (const node of workflowExport.nodes) {
     problems.push(...differencesFromRepository(node));
+    problems.push(...unresolvedNodeReferences(node, nodeNames));
   }
 
   return problems;
@@ -75,6 +77,34 @@ function differencesFromRepository(node: ExportedNode): string[] {
     }
   }
   return differences;
+}
+
+// A Code node reads the output of another node with `$('Node Name')`. The generated code keeps
+// the single quotes of its module.
+const NODE_REFERENCE = /\$\('([^']+)'\)/g;
+const LOOKUP_CALL = /\$\(/g;
+
+/**
+ * Names the nodes a Code node reads by name that the workflow does not contain; n8n would fail
+ * there at run time. A call in another form is a problem too, because it cannot be checked.
+ */
+function unresolvedNodeReferences(node: ExportedNode, nodeNames: string[]): string[] {
+  if (node.type !== CODE) {
+    return [];
+  }
+
+  const code = node.parameters.jsCode ?? '';
+  const referencedNames = [...code.matchAll(NODE_REFERENCE)].map((match) => match[1]);
+  const missingNames = [...new Set(referencedNames)].filter((name) => !nodeNames.includes(name));
+  const problems = missingNames.map(
+    (name) => `node "${node.name}" refers to node "${name}", which the workflow does not contain`,
+  );
+
+  const lookupCallCount = [...code.matchAll(LOOKUP_CALL)].length;
+  if (lookupCallCount > referencedNames.length) {
+    problems.push(`node "${node.name}" calls $ with something other than a node name in single quotes`);
+  }
+  return problems;
 }
 
 /** The text an exported node holds in a field that the repository fills. */

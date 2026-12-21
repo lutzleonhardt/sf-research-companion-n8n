@@ -16,7 +16,7 @@ interface UsableEntry extends FetchedEntry {
 }
 
 /** A usable entry; `index` runs from 0 without gaps in input order. */
-interface Segment {
+export interface Segment {
   index: number;
   start: number;
   end: number;
@@ -24,7 +24,7 @@ interface Segment {
   text: string;
 }
 
-interface PreparedTranscript {
+export interface PreparedTranscript {
   segments: Segment[];
   promptText: string;
 }

@@ -60,6 +60,12 @@ export const NODE_CONTENTS: NodeContent[] = [
     field: 'Input Schema',
     file: 'schemas/findings-schema.json',
   },
+  {
+    node: 'Verify Evidence',
+    nodeType: CODE,
+    field: 'JavaScript',
+    file: 'nodes/verify-evidence.ts',
+  },
 ];
 
 const repositoryRoot = new URL('../', import.meta.url);

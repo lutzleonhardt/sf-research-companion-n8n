@@ -1,6 +1,7 @@
 import { readFileSync } from 'node:fs';
 import { Ajv } from 'ajv';
 import { describe, expect, it } from 'vitest';
+import { validFinding } from './support/valid-finding.ts';
 
 const schemaText = readFileSync(new URL('../schemas/findings-schema.json', import.meta.url), 'utf8');
 
@@ -9,20 +10,6 @@ const schemaText = readFileSync(new URL('../schemas/findings-schema.json', impor
 // One difference is intended: the schema does not forbid further keys, so Ajv lets them pass,
 // while n8n removes them from the result.
 const validate = new Ajv().compile(JSON.parse(schemaText));
-
-const validFinding = {
-  game: 'Testspiel',
-  platform: 'Amiga',
-  version: null,
-  category: 'mechanics',
-  kind: 'expressed_uncertainty',
-  question: 'How does the shield decide which hits it absorbs?',
-  quote: 'Wie das Schild genau funktioniert, wissen wir nicht.',
-  whyOpen: 'The speakers describe the effect but not the rule behind it.',
-  howResearchCouldHelp: 'Reading the damage routine in a disassembly would show the rule.',
-  segmentStart: 3,
-  segmentEnd: 3,
-};
 
 // Every rejected finding below differs from `validFinding` in exactly one field.
 const accepts = (finding: object) => validate({ findings: [finding] });
@@ -68,6 +55,15 @@ describe('findings schema', () => {
   it.each([-1, 2.5, '3'])('rejects %j as a segment index', (segmentIndex) => {
     expect(accepts({ ...validFinding, segmentStart: segmentIndex })).toBe(false);
     expect(accepts({ ...validFinding, segmentEnd: segmentIndex })).toBe(false);
+  });
+
+  it('names and requires exactly the fields of the finding type of Verify Evidence', () => {
+    const findingSchema = JSON.parse(schemaText).properties.findings.items;
+    // The compiler makes `validFinding` name every field of that type and no other.
+    const fieldNamesOfType = Object.keys(validFinding).sort();
+
+    expect(Object.keys(findingSchema.properties).sort()).toEqual(fieldNamesOfType);
+    expect([...findingSchema.required].sort()).toEqual(fieldNamesOfType);
   });
 
   it('contains no $ref, which the n8n parser does not support (T2-AC-02)', () => {

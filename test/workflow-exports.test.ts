@@ -15,6 +15,19 @@ const SYSTEM_MESSAGE_DIFFERS =
 const USER_MESSAGE_DIFFERS =
   'field "Prompt (User Message)" of node "Extract Findings" differs from prompts/extract-findings.user.md';
 
+const prepareTranscriptNode = {
+  name: 'Prepare Transcript',
+  type: CODE,
+  parameters: { jsCode: textToPaste('nodes/prepare-transcript.ts') },
+};
+// Reads `Prepare Transcript` and `Has Transcript` by name.
+const verifyEvidenceNode = {
+  name: 'Verify Evidence',
+  type: CODE,
+  parameters: { jsCode: textToPaste('nodes/verify-evidence.ts') },
+};
+const hasTranscriptNode = { name: 'Has Transcript', type: 'n8n-nodes-base.if', parameters: {} };
+
 // The chain as an export holds it when both messages come from the repository.
 const extractFindingsWith = (userMessage: string) => ({
   name: 'Extract Findings',
@@ -43,17 +56,15 @@ describe('export check', () => {
   it('accepts an export whose nodes hold the text the repository pastes into them', () => {
     const cleanExport = {
       nodes: [
-        {
-          name: 'Prepare Transcript',
-          type: CODE,
-          parameters: { jsCode: textToPaste('nodes/prepare-transcript.ts') },
-        },
+        hasTranscriptNode,
+        prepareTranscriptNode,
         extractFindingsWith(`=${textToPaste('prompts/extract-findings.user.md')}`),
         {
           name: 'Findings Schema',
           type: OUTPUT_PARSER,
           parameters: { inputSchema: textToPaste('schemas/findings-schema.json') },
         },
+        verifyEvidenceNode,
       ],
       pinData: {},
     };
@@ -119,6 +130,27 @@ describe('export check', () => {
 
     expect(findExportProblems({ nodes: [renamedParser] })).toEqual([
       'node "Renamed Schema" has no entry in tools/node-contents.ts',
+    ]);
+  });
+
+  it('reports a Code node that reads a node the workflow does not contain (T3-AC-06)', () => {
+    const exportWithoutHasTranscript = { nodes: [prepareTranscriptNode, verifyEvidenceNode] };
+
+    expect(findExportProblems(exportWithoutHasTranscript)).toEqual([
+      'node "Verify Evidence" refers to node "Has Transcript", which the workflow does not contain',
+    ]);
+  });
+
+  it('reports a Code node that calls $ in a form the check cannot read', () => {
+    const nodeWithNameInVariable = {
+      name: 'Verify Evidence',
+      type: CODE,
+      parameters: { jsCode: "const nodeName = 'Has Transcript';\nreturn $(nodeName).all();" },
+    };
+
+    expect(findExportProblems({ nodes: [hasTranscriptNode, nodeWithNameInVariable] })).toEqual([
+      'field "JavaScript" of node "Verify Evidence" differs from nodes/verify-evidence.ts',
+      'node "Verify Evidence" calls $ with something other than a node name in single quotes',
     ]);
   });
 
