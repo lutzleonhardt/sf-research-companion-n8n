@@ -42,7 +42,7 @@ export interface WellFormedFinding extends ExtractedFinding {
 }
 
 /** A finding whose quote occurs in the segments it cites, with the fields derived from them. */
-interface VerifiedFinding extends WellFormedFinding {
+export interface VerifiedFinding extends WellFormedFinding {
   findingId: string;
   timeStartSec: number;
   timeLabel: string;
@@ -50,7 +50,7 @@ interface VerifiedFinding extends WellFormedFinding {
   speaker: string;
 }
 
-interface VerificationResult {
+export interface VerificationResult {
   guid: string;
   episodeTitle: string;
   findings: VerifiedFinding[];

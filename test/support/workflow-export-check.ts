@@ -25,6 +25,10 @@ interface ExportedNode {
     messages?: { messageValues?: ChatMessage[] };
     /** Structured Output Parser: the JSON Schema as text. */
     inputSchema?: string;
+    /** OpenAI Chat Model: the model it selects. */
+    model?: { value?: string };
+    /** Data Table: the values it writes, by column name. */
+    columns?: { value?: Record<string, unknown> | null };
   };
 }
 
@@ -48,6 +52,7 @@ export function findExportProblems(workflowExport: WorkflowExport): string[] {
     problems.push(...differencesFromRepository(node));
     problems.push(...unresolvedNodeReferences(node, nodeNames));
   }
+  problems.push(...provenanceDifferences(workflowExport.nodes));
 
   return problems;
 }
@@ -105,6 +110,49 @@ function unresolvedNodeReferences(node: ExportedNode, nodeNames: string[]): stri
     problems.push(`node "${node.name}" calls $ with something other than a node name in single quotes`);
   }
   return problems;
+}
+
+// The first line of a system message names the version of the prompt.
+const PROMPT_VERSION_LINE = /^Prompt version: (.+)$/;
+
+/**
+ * `Save Episode` writes the model and the prompt version of an analysis as fixed values. Names
+ * where they differ from the model that `OpenAI Chat Model` selects and from the version that the
+ * system message of `Extract Findings` names.
+ */
+function provenanceDifferences(nodes: ExportedNode[]): string[] {
+  const saveEpisode = nodes.find((node) => node.name === 'Save Episode');
+  if (saveEpisode === undefined) {
+    return [];
+  }
+
+  const written = saveEpisode.parameters.columns?.value ?? {};
+  const chatModel = nodes.find((node) => node.name === 'OpenAI Chat Model');
+  const selectedModel = chatModel?.parameters.model?.value;
+  const promptVersion = promptVersionOf(nodes.find((node) => node.name === 'Extract Findings'));
+
+  const differences: string[] = [];
+  if (written.model !== selectedModel) {
+    differences.push(
+      `node "Save Episode" writes the model ${JSON.stringify(written.model)}, ` +
+        `but node "OpenAI Chat Model" selects ${JSON.stringify(selectedModel)}`,
+    );
+  }
+  if (written.promptVersion !== promptVersion) {
+    differences.push(
+      `node "Save Episode" writes the prompt version ${JSON.stringify(written.promptVersion)}, ` +
+        `but the system message of node "Extract Findings" names ${JSON.stringify(promptVersion)}`,
+    );
+  }
+  return differences;
+}
+
+function promptVersionOf(chain: ExportedNode | undefined): string | undefined {
+  if (chain === undefined) {
+    return undefined;
+  }
+  const firstLine = systemMessageOf(chain)?.split('\n')[0] ?? '';
+  return PROMPT_VERSION_LINE.exec(firstLine)?.[1];
 }
 
 /** The text an exported node holds in a field that the repository fills. */

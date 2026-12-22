@@ -1,9 +1,10 @@
 # n8n setup notes
 
 The workflows run on n8n Cloud. This repository holds what the instance cannot
-version on its own: a JSON export of every workflow and the source of
-everything that is pasted into a node by hand: the code of Code nodes, the
-messages of LLM chains and output schemas.
+version on its own: a JSON export of every workflow, the source of
+everything that is pasted into a node by hand (the code of Code nodes, the
+messages of LLM chains and output schemas), and the columns of the data tables
+that the workflows write to.
 
 ## Repository
 
@@ -81,6 +82,87 @@ checks it and tests import it, and generates the node's code from that module.
   and select a credential of that instance.
 - The model is `gpt-6-astra`. Add no options to the node: the model rejects a
   temperature override, and n8n sends none as long as the option is not set.
+- `Save Episode` writes the name of the model and the version of the prompt to
+  the episode's row, as fixed values. After changing the model or the first
+  line of the system message, change them there too; the export check compares
+  them.
+
+## Data tables
+
+`SF Analyze Episode` writes its results to two data tables of the n8n
+instance. The tables belong to the project, not to a workflow, and an export
+does not contain them. The workflow holds two nodes that create them:
+
+- Before the first run, open the node `Create sf_findings` and choose
+  **Execute step**. It runs `Create sf_episodes` first. The two nodes hang on
+  no trigger, so no run of the workflow executes them.
+- Both nodes have the option **Reuse Existing Tables**: they create a table
+  that is missing and leave an existing one as it is, also when its columns
+  differ from the ones below.
+- n8n adds the columns `id`, `createdAt` and `updatedAt` itself.
+
+`sf_episodes` holds one row per episode:
+
+| Column | Type | Holds |
+| --- | --- | --- |
+| `guid` | string | The identifier of the episode in the feed |
+| `title` | string | |
+| `episodeUrl` | string | |
+| `transcriptUrl` | string | Empty when the episode has no published transcript |
+| `publishedAt` | date | |
+| `status` | string | `done` or `skipped_no_transcript` |
+| `transcriptSource` | string | `feed` |
+| `model` | string | The model that extracted the findings |
+| `promptVersion` | string | The version of the prompt it was given |
+| `analyzedAt` | date | |
+| `findingsCount` | number | Findings that `Verify Evidence` kept |
+| `droppedCount` | number | Findings that `Verify Evidence` dropped |
+
+`sf_findings` holds one row per kept finding. Its columns are the fields of an
+item that `Split Findings` emits, and `Insert Finding` maps them by name:
+
+| Column | Type | Holds |
+| --- | --- | --- |
+| `guid` | string | The episode the finding belongs to |
+| `episodeTitle` | string | |
+| `findingId` | string | `f001`, `f002`, … in transcript order, per episode |
+| `game` | string | |
+| `platform` | string | |
+| `version` | string | |
+| `category` | string | |
+| `kind` | string | |
+| `question` | string | |
+| `quote` | string | Verbatim from the transcript |
+| `whyOpen` | string | |
+| `howResearchCouldHelp` | string | |
+| `segmentStart` | number | Index of the first transcript segment cited |
+| `segmentEnd` | number | Index of the last transcript segment cited |
+| `timeStartSec` | number | Start of the first cited segment, in seconds |
+| `timeLabel` | string | The same time as `h:mm:ss` or `m:ss` |
+| `speaker` | string | Empty when the quote has no single speaker |
+
+The nodes that write to the tables depend on these settings:
+
+- Every Data Table node selects its table **By Name**, so an export holds the
+  name of the table and no address of the instance.
+- `Clear Findings` has the node setting **Always Output Data**. It hands on
+  the rows it deleted, and without the setting a run would end there when the
+  episode has no rows yet.
+- `Split Findings` reads the result of `Verify Evidence` by name, because its
+  input is what `Clear Findings` handed on.
+- `Insert Finding` has the mapping mode **Map Automatically**: every field of
+  an incoming item goes to the column of the same name.
+- `Save Episode` has the node setting **Execute Once**, because
+  `Clear Findings` hands on one item per deleted row.
+- `Split Findings` lies above `Save Episode` on the canvas. n8n runs the
+  branches of one output one after the other, the upper one first, so an
+  episode is marked `done` after its findings are stored.
+
+A column has a name and a type only, so nothing but the workflow keeps rows
+unique. `Save Episode` and `Mark Skipped` upsert by `guid`, which leaves one
+row per episode. `Clear Findings` deletes the rows of the episode before
+`Insert Finding` writes the new ones, so analyzing an episode again replaces
+its findings, and `findingId` is unique only together with `guid`.
 
 ## Exporting a workflow
 
@@ -91,8 +173,9 @@ checks it and tests import it, and generates the node's code from that module.
 4. Run `npm test`. The export check fails when a node holds another text than
    its entry in `tools/node-contents.ts` yields, when a Code, Basic LLM Chain
    or Structured Output Parser node has no entry, when a Code node reads a
-   node by name that the workflow does not contain, or when the export still
-   carries pinned data.
+   node by name that the workflow does not contain, when `Save Episode` writes
+   another model or prompt version than the extraction uses, or when the
+   export still carries pinned data.
 
 ## Importing a workflow
 

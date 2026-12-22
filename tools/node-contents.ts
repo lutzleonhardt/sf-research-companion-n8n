@@ -66,6 +66,12 @@ export const NODE_CONTENTS: NodeContent[] = [
     field: 'JavaScript',
     file: 'nodes/verify-evidence.ts',
   },
+  {
+    node: 'Split Findings',
+    nodeType: CODE,
+    field: 'JavaScript',
+    file: 'nodes/split-findings.ts',
+  },
 ];
 
 const repositoryRoot = new URL('../', import.meta.url);

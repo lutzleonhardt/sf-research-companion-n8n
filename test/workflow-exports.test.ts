@@ -28,6 +28,21 @@ const verifyEvidenceNode = {
 };
 const hasTranscriptNode = { name: 'Has Transcript', type: 'n8n-nodes-base.if', parameters: {} };
 
+const chatModelSelecting = (model: string) => ({
+  name: 'OpenAI Chat Model',
+  type: '@n8n/n8n-nodes-langchain.lmChatOpenAi',
+  parameters: { model: { value: model } },
+});
+const saveEpisodeWriting = (model: string, promptVersion: string) => ({
+  name: 'Save Episode',
+  type: 'n8n-nodes-base.dataTable',
+  parameters: { columns: { value: { model, promptVersion } } },
+});
+// The version that the first line of the system message names.
+const PROMPT_VERSION_IN_USE = textToPaste('prompts/extract-findings.system.md')
+  .split('\n')[0]
+  .replace('Prompt version: ', '');
+
 // The chain as an export holds it when both messages come from the repository.
 const extractFindingsWith = (userMessage: string) => ({
   name: 'Extract Findings',
@@ -151,6 +166,47 @@ describe('export check', () => {
     expect(findExportProblems({ nodes: [hasTranscriptNode, nodeWithNameInVariable] })).toEqual([
       'field "JavaScript" of node "Verify Evidence" differs from nodes/verify-evidence.ts',
       'node "Verify Evidence" calls $ with something other than a node name in single quotes',
+    ]);
+  });
+
+  it('accepts a Save Episode that writes the model and the prompt version in use', () => {
+    const consistentExport = {
+      nodes: [
+        chatModelSelecting('model-a'),
+        extractFindingsWith(`=${textToPaste('prompts/extract-findings.user.md')}`),
+        saveEpisodeWriting('model-a', PROMPT_VERSION_IN_USE),
+      ],
+    };
+
+    expect(findExportProblems(consistentExport)).toEqual([]);
+  });
+
+  it('reports a Save Episode that writes another model than the extraction uses (T4-AC-05)', () => {
+    const exportWithOtherModel = {
+      nodes: [
+        chatModelSelecting('model-a'),
+        extractFindingsWith(`=${textToPaste('prompts/extract-findings.user.md')}`),
+        saveEpisodeWriting('model-b', PROMPT_VERSION_IN_USE),
+      ],
+    };
+
+    expect(findExportProblems(exportWithOtherModel)).toEqual([
+      'node "Save Episode" writes the model "model-b", but node "OpenAI Chat Model" selects "model-a"',
+    ]);
+  });
+
+  it('reports a Save Episode that writes another prompt version than the prompt in use (T4-AC-05)', () => {
+    const exportWithOtherVersion = {
+      nodes: [
+        chatModelSelecting('model-a'),
+        extractFindingsWith(`=${textToPaste('prompts/extract-findings.user.md')}`),
+        saveEpisodeWriting('model-a', 'some-older-version'),
+      ],
+    };
+
+    expect(findExportProblems(exportWithOtherVersion)).toEqual([
+      'node "Save Episode" writes the prompt version "some-older-version", ' +
+        `but the system message of node "Extract Findings" names "${PROMPT_VERSION_IN_USE}"`,
     ]);
   });
 

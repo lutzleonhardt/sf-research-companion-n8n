@@ -10,8 +10,8 @@
       "type": "n8n-nodes-base.set",
       "typeVersion": 3.5,
       "position": [
-        -1488,
-        -544
+        -1648,
+        -1072
       ],
       "id": "d6e752c0-f6ef-4dcb-8e5c-0e734fd03245",
       "name": "Manual Episode"
@@ -21,8 +21,8 @@
       "type": "n8n-nodes-base.manualTrigger",
       "typeVersion": 1,
       "position": [
-        -1744,
-        -560
+        -1904,
+        -1088
       ],
       "id": "986bdbde-76f4-4ca9-89d8-c00fe7487313",
       "name": "Run On Demand"
@@ -41,8 +41,8 @@
       "type": "n8n-nodes-base.httpRequest",
       "typeVersion": 4.5,
       "position": [
-        -928,
-        -640
+        -1072,
+        -1088
       ],
       "id": "bec0a1ae-8480-4bfd-9293-d16a625f01a9",
       "name": "Fetch Transcript",
@@ -76,8 +76,8 @@
       "type": "n8n-nodes-base.if",
       "typeVersion": 2.4,
       "position": [
-        -1152,
-        -544
+        -1312,
+        -1072
       ],
       "id": "4ae359d6-2926-472a-8520-ee52710fc3e4",
       "name": "Has Transcript"
@@ -89,8 +89,8 @@
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
       "position": [
-        -656,
-        -640
+        -800,
+        -1088
       ],
       "id": "59ece629-c5e5-4292-a3e4-edc463379b7f",
       "name": "Prepare Transcript"
@@ -109,8 +109,8 @@
       "type": "@n8n/n8n-nodes-langchain.lmChatOpenAi",
       "typeVersion": 1.3,
       "position": [
-        -480,
-        -320
+        -640,
+        -864
       ],
       "id": "650ad0c3-330e-47a2-bb1c-ee6490e6c315",
       "name": "OpenAI Chat Model",
@@ -129,8 +129,8 @@
       "type": "@n8n/n8n-nodes-langchain.outputParserStructured",
       "typeVersion": 1.3,
       "position": [
-        -224,
-        -336
+        -384,
+        -864
       ],
       "id": "0244c4ee-4655-4946-b601-12bef2c720aa",
       "name": "Findings Schema"
@@ -152,8 +152,8 @@
       "type": "@n8n/n8n-nodes-langchain.chainLlm",
       "typeVersion": 1.9,
       "position": [
-        -432,
-        -640
+        -576,
+        -1088
       ],
       "id": "8f65a919-7bde-4977-862f-c05f3eba1131",
       "name": "Extract Findings",
@@ -166,11 +166,737 @@
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
       "position": [
-        -80,
-        -640
+        -224,
+        -1088
       ],
       "id": "f818c957-b1bf-4d09-b294-52ef37b8e92d",
       "name": "Verify Evidence"
+    },
+    {
+      "parameters": {
+        "resource": "table",
+        "operation": "create",
+        "tableName": "sf_episodes",
+        "columns": {
+          "column": [
+            {
+              "name": "guid"
+            },
+            {
+              "name": "title"
+            },
+            {
+              "name": "episodeUrl"
+            },
+            {
+              "name": "transcriptUrl"
+            },
+            {
+              "name": "publishedAt",
+              "type": "date"
+            },
+            {
+              "name": "status"
+            },
+            {
+              "name": "transcriptSource"
+            },
+            {
+              "name": "model"
+            },
+            {
+              "name": "promptVersion"
+            },
+            {
+              "name": "analyzedAt",
+              "type": "date"
+            },
+            {
+              "name": "findingsCount",
+              "type": "number"
+            },
+            {
+              "name": "droppedCount",
+              "type": "number"
+            }
+          ]
+        },
+        "options": {
+          "createIfNotExists": true
+        }
+      },
+      "type": "n8n-nodes-base.dataTable",
+      "typeVersion": 1.1,
+      "position": [
+        -1952,
+        192
+      ],
+      "id": "f5a5f5ff-8603-4744-bcf4-fcc1f2c6f091",
+      "name": "Create sf_episodes"
+    },
+    {
+      "parameters": {
+        "resource": "table",
+        "operation": "create",
+        "tableName": "sf_findings",
+        "columns": {
+          "column": [
+            {
+              "name": "guid"
+            },
+            {
+              "name": "episodeTitle"
+            },
+            {
+              "name": "findingId"
+            },
+            {
+              "name": "game"
+            },
+            {
+              "name": "platform"
+            },
+            {
+              "name": "version"
+            },
+            {
+              "name": "category"
+            },
+            {
+              "name": "kind"
+            },
+            {
+              "name": "question"
+            },
+            {
+              "name": "quote"
+            },
+            {
+              "name": "whyOpen"
+            },
+            {
+              "name": "howResearchCouldHelp"
+            },
+            {
+              "name": "segmentStart",
+              "type": "number"
+            },
+            {
+              "name": "segmentEnd",
+              "type": "number"
+            },
+            {
+              "name": "timeStartSec",
+              "type": "number"
+            },
+            {
+              "name": "timeLabel"
+            },
+            {
+              "name": "speaker"
+            }
+          ]
+        },
+        "options": {
+          "createIfNotExists": true
+        }
+      },
+      "type": "n8n-nodes-base.dataTable",
+      "typeVersion": 1.1,
+      "position": [
+        -1728,
+        192
+      ],
+      "id": "86b7eea1-d5d7-4a5f-9ea0-ddc98ce552d8",
+      "name": "Create sf_findings"
+    },
+    {
+      "parameters": {
+        "operation": "deleteRows",
+        "dataTableId": {
+          "__rl": true,
+          "mode": "name",
+          "value": "sf_findings"
+        },
+        "filters": {
+          "conditions": [
+            {
+              "keyName": "guid",
+              "keyValue": "={{ $json.guid }}"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.dataTable",
+      "typeVersion": 1.1,
+      "position": [
+        32,
+        -1088
+      ],
+      "id": "0d0f2d69-710b-4fb2-ba05-e2665427b1dd",
+      "name": "Clear Findings",
+      "alwaysOutputData": true
+    },
+    {
+      "parameters": {
+        "jsCode": "/**\n * Turns the one result of `Verify Evidence` into one item per finding. The fields of an item are\n * the columns of `sf_findings`, so `Insert Finding` maps them automatically. The result is read by\n * name: the input comes from `Clear Findings` and holds the rows that node deleted.\n */\nconst runNode = function splitFindings(_$input, $) {\n    const result = $('Verify Evidence').first().json;\n    return result.findings.map((finding) => ({\n        json: { guid: result.guid, episodeTitle: result.episodeTitle, ...finding },\n    }));\n}\n\nreturn runNode($input, $);"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        336,
+        -1088
+      ],
+      "id": "80fe13f4-70d5-48a6-b6e6-2a3e25cceddd",
+      "name": "Split Findings"
+    },
+    {
+      "parameters": {
+        "dataTableId": {
+          "__rl": true,
+          "mode": "name",
+          "value": "sf_findings"
+        },
+        "columns": {
+          "mappingMode": "autoMapInputData",
+          "value": {},
+          "matchingColumns": [],
+          "schema": [
+            {
+              "id": "guid",
+              "displayName": "guid",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "episodeTitle",
+              "displayName": "episodeTitle",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "findingId",
+              "displayName": "findingId",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "game",
+              "displayName": "game",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "platform",
+              "displayName": "platform",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "version",
+              "displayName": "version",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "category",
+              "displayName": "category",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "kind",
+              "displayName": "kind",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "question",
+              "displayName": "question",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "quote",
+              "displayName": "quote",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "whyOpen",
+              "displayName": "whyOpen",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "howResearchCouldHelp",
+              "displayName": "howResearchCouldHelp",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "segmentStart",
+              "displayName": "segmentStart",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "number",
+              "canBeUsedToMatch": true,
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "segmentEnd",
+              "displayName": "segmentEnd",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "number",
+              "canBeUsedToMatch": true,
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "timeStartSec",
+              "displayName": "timeStartSec",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "number",
+              "canBeUsedToMatch": true,
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "timeLabel",
+              "displayName": "timeLabel",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "speaker",
+              "displayName": "speaker",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "readOnly": false,
+              "removed": false
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": false
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.dataTable",
+      "typeVersion": 1.1,
+      "position": [
+        704,
+        -1088
+      ],
+      "id": "b73c223f-0317-4852-913a-bd2c46122819",
+      "name": "Insert Finding"
+    },
+    {
+      "parameters": {
+        "operation": "upsert",
+        "dataTableId": {
+          "__rl": true,
+          "mode": "name",
+          "value": "sf_episodes"
+        },
+        "filters": {
+          "conditions": [
+            {
+              "keyName": "guid",
+              "keyValue": "={{ $('Has Transcript').first().json.guid }}"
+            }
+          ]
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "guid": "={{ $('Has Transcript').first().json.guid }}",
+            "title": "={{ $('Has Transcript').first().json.title }}",
+            "episodeUrl": "={{ $('Has Transcript').first().json.episodeUrl }}",
+            "transcriptUrl": "={{ $('Has Transcript').first().json.transcriptUrl }}",
+            "publishedAt": "={{ $('Has Transcript').first().json.publishedAt }}",
+            "status": "done",
+            "transcriptSource": "feed",
+            "model": "gpt-6-astra",
+            "promptVersion": "n8n-v1",
+            "analyzedAt": "={{ $now }}",
+            "findingsCount": "={{ $('Verify Evidence').first().json.keptCount }}",
+            "droppedCount": "={{ $('Verify Evidence').first().json.droppedCount }}"
+          },
+          "matchingColumns": [],
+          "schema": [
+            {
+              "id": "guid",
+              "displayName": "guid",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "title",
+              "displayName": "title",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "episodeUrl",
+              "displayName": "episodeUrl",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "transcriptUrl",
+              "displayName": "transcriptUrl",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "publishedAt",
+              "displayName": "publishedAt",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "dateTime",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "status",
+              "displayName": "status",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "transcriptSource",
+              "displayName": "transcriptSource",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "model",
+              "displayName": "model",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "promptVersion",
+              "displayName": "promptVersion",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "analyzedAt",
+              "displayName": "analyzedAt",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "dateTime",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "findingsCount",
+              "displayName": "findingsCount",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "number",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "droppedCount",
+              "displayName": "droppedCount",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "number",
+              "readOnly": false,
+              "removed": false
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": false
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.dataTable",
+      "typeVersion": 1.1,
+      "position": [
+        336,
+        -848
+      ],
+      "id": "bcba3b45-6278-4e95-b709-583265bed9aa",
+      "name": "Save Episode",
+      "executeOnce": true
+    },
+    {
+      "parameters": {
+        "operation": "upsert",
+        "dataTableId": {
+          "__rl": true,
+          "mode": "name",
+          "value": "sf_episodes"
+        },
+        "filters": {
+          "conditions": [
+            {
+              "keyName": "guid",
+              "keyValue": "={{ $json.guid }}"
+            }
+          ]
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "guid": "={{ $json.guid }}",
+            "title": "={{ $json.title }}",
+            "episodeUrl": "={{ $json.episodeUrl }}",
+            "transcriptUrl": "={{ $json.transcriptUrl }}",
+            "publishedAt": "={{ $json.publishedAt }}",
+            "status": "skipped_no_transcript"
+          },
+          "matchingColumns": [],
+          "schema": [
+            {
+              "id": "guid",
+              "displayName": "guid",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "title",
+              "displayName": "title",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "episodeUrl",
+              "displayName": "episodeUrl",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "transcriptUrl",
+              "displayName": "transcriptUrl",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "publishedAt",
+              "displayName": "publishedAt",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "dateTime",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "status",
+              "displayName": "status",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "transcriptSource",
+              "displayName": "transcriptSource",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": true
+            },
+            {
+              "id": "model",
+              "displayName": "model",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": true
+            },
+            {
+              "id": "promptVersion",
+              "displayName": "promptVersion",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": true
+            },
+            {
+              "id": "analyzedAt",
+              "displayName": "analyzedAt",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "dateTime",
+              "readOnly": false,
+              "removed": true
+            },
+            {
+              "id": "findingsCount",
+              "displayName": "findingsCount",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "number",
+              "readOnly": false,
+              "removed": true
+            },
+            {
+              "id": "droppedCount",
+              "displayName": "droppedCount",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "number",
+              "readOnly": false,
+              "removed": true
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": false
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.dataTable",
+      "typeVersion": 1.1,
+      "position": [
+        -1120,
+        -864
+      ],
+      "id": "766a3f7d-d921-4b5f-97ac-b7426ec33c68",
+      "name": "Mark Skipped"
     }
   ],
   "pinData": {},
@@ -202,6 +928,13 @@
         [
           {
             "node": "Fetch Transcript",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Mark Skipped",
             "type": "main",
             "index": 0
           }
@@ -262,6 +995,55 @@
           }
         ]
       ]
+    },
+    "Create sf_episodes": {
+      "main": [
+        [
+          {
+            "node": "Create sf_findings",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Clear Findings": {
+      "main": [
+        [
+          {
+            "node": "Split Findings",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "Save Episode",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Split Findings": {
+      "main": [
+        [
+          {
+            "node": "Insert Finding",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Verify Evidence": {
+      "main": [
+        [
+          {
+            "node": "Clear Findings",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
     }
   },
   "active": false,
@@ -269,7 +1051,7 @@
     "executionOrder": "v1",
     "binaryMode": "separate"
   },
-  "versionId": "2e762ccd-2589-4276-a8df-8865bce35348",
+  "versionId": "daca536d-0c97-426d-b3a3-fa08489e3b14",
   "meta": {
     "templateCredsSetupCompleted": true,
     "instanceId": "0070cdd513af1660cdd38d16fc5c8485f8c00def0e85982cb0ad8e56b93da362"
