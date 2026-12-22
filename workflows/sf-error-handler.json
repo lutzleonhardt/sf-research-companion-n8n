@@ -1,0 +1,69 @@
+{
+  "name": "SF Error Handler",
+  "nodes": [
+    {
+      "parameters": {},
+      "type": "n8n-nodes-base.errorTrigger",
+      "typeVersion": 1,
+      "position": [
+        -16,
+        16
+      ],
+      "id": "c4694c55-c5f6-4bb3-9123-f5f74636f87c",
+      "name": "On Error"
+    },
+    {
+      "parameters": {
+        "userKey": "={{ $vars.PUSHOVER_USER_KEY }}",
+        "message": "={{ ($json.execution.lastNodeExecuted + ': ' + $json.execution.error.message).slice(0, 1024) }}",
+        "priority": 0,
+        "additionalFields": {
+          "title": "={{ ('Failed: ' + $json.workflow.name).slice(0, 250) }}",
+          "url": "={{ $json.execution.url }}",
+          "url_title": "Open execution"
+        }
+      },
+      "type": "n8n-nodes-base.pushover",
+      "typeVersion": 1,
+      "position": [
+        208,
+        16
+      ],
+      "id": "201e8e9f-9818-4da7-965c-adfc7ce4d0d5",
+      "name": "Notify Error",
+      "credentials": {
+        "pushoverApi": {
+          "id": "gH9DRXQJeLp7a0zm",
+          "name": "Pushover account"
+        }
+      }
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "On Error": {
+      "main": [
+        [
+          {
+            "node": "Notify Error",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": true,
+  "settings": {
+    "executionOrder": "v1",
+    "binaryMode": "separate"
+  },
+  "versionId": "f6dc4f39-d6af-4353-9964-909a9eb40c30",
+  "meta": {
+    "templateCredsSetupCompleted": true,
+    "instanceId": "0070cdd513af1660cdd38d16fc5c8485f8c00def0e85982cb0ad8e56b93da362"
+  },
+  "nodeGroups": [],
+  "id": "GXnV6Wsm3gT8ld3e",
+  "tags": []
+}

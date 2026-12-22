@@ -29,6 +29,8 @@ interface ExportedNode {
     model?: { value?: string };
     /** Data Table: the values it writes, by column name. */
     columns?: { value?: Record<string, unknown> | null };
+    /** Pushover: the key of the user who receives the push. */
+    userKey?: string;
   };
 }
 
@@ -51,6 +53,7 @@ export function findExportProblems(workflowExport: WorkflowExport): string[] {
   for (const node of workflowExport.nodes) {
     problems.push(...differencesFromRepository(node));
     problems.push(...unresolvedNodeReferences(node, nodeNames));
+    problems.push(...userKeysOutsideVariables(node));
   }
   problems.push(...provenanceDifferences(workflowExport.nodes));
 
@@ -110,6 +113,21 @@ function unresolvedNodeReferences(node: ExportedNode, nodeNames: string[]): stri
     problems.push(`node "${node.name}" calls $ with something other than a node name in single quotes`);
   }
   return problems;
+}
+
+const PUSHOVER = 'n8n-nodes-base.pushover';
+// A field in expression mode that holds nothing but one variable of the n8n instance.
+const VARIABLE_ONLY = /^=\{\{\s*\$vars\.\w+\s*\}\}$/;
+
+/**
+ * A Pushover node keeps the user key in a field, not in its credential, so an export carries a key
+ * that is typed there into the repository. Names a node that does not read the key from a variable.
+ */
+function userKeysOutsideVariables(node: ExportedNode): string[] {
+  if (node.type !== PUSHOVER || VARIABLE_ONLY.test(node.parameters.userKey ?? '')) {
+    return [];
+  }
+  return [`node "${node.name}" does not read its Pushover user key from a variable`];
 }
 
 // The first line of a system message names the version of the prompt.

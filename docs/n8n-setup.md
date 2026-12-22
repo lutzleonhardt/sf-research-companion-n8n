@@ -164,6 +164,48 @@ row per episode. `Clear Findings` deletes the rows of the episode before
 `Insert Finding` writes the new ones, so analyzing an episode again replaces
 its findings, and `findingId` is unique only together with `guid`.
 
+## Pushover notifications
+
+`Notify Findings` in `SF Analyze Episode` and `Notify Error` in
+`SF Error Handler` each push one message to a phone through Pushover.
+`Has Findings` lets a run reach `Notify Findings` only when `Verify Evidence`
+kept at least one finding.
+
+- Both nodes need a credential of the type **Pushover API**. It holds the API
+  token of a Pushover application. Create the application in the Pushover
+  dashboard and the credential from one of the nodes.
+- The credential does not hold the user key, which names the Pushover account
+  that receives the push. The Pushover node keeps it in its field **User Key**,
+  and an export contains that field. The key is therefore a variable of the
+  n8n instance: on the tab **Variables** of the overview, add
+  `PUSHOVER_USER_KEY` with the scope of the project that holds the workflows
+  (**Personal** for the personal project).
+- Both nodes read the key with the expression `{{ $vars.PUSHOVER_USER_KEY }}`.
+  The export check reports a Pushover node whose field holds anything else.
+- Variables are part of the Pro and Enterprise plans of n8n Cloud. On a plan
+  without them the nodes have no user key to send.
+- **Priority** is **Normal Priority** in both nodes. The default of the node,
+  **Lowest Priority**, delivers a message without a notification.
+- Pushover accepts 1,024 characters in a message and 250 in a title. The
+  expressions in both nodes cut their text to these lengths.
+- After importing the workflows into another instance, create the variable and
+  select a Pushover credential of that instance in both nodes.
+
+## Error workflow
+
+`SF Error Handler` starts with an Error Trigger. n8n runs it when an execution
+fails in a workflow that names it as its error workflow.
+
+- In `SF Analyze Episode`, open the workflow menu, choose **Settings** and
+  select `SF Error Handler` under **Error Workflow**. The export stores the id
+  of that workflow, so select it again after an import into another instance.
+- Publish `SF Error Handler`. n8n does not start an error workflow that is not
+  published.
+- n8n starts no error workflow for a manual execution: a run started with
+  **Execute workflow** shows its error in the editor only.
+- To try the handler on its own, choose **Execute workflow** in
+  `SF Error Handler`. The Error Trigger then hands on an example event.
+
 ## Exporting a workflow
 
 1. Remove pinned data: open every node that shows a pin and unpin its output.
@@ -174,8 +216,9 @@ its findings, and `findingId` is unique only together with `guid`.
    its entry in `tools/node-contents.ts` yields, when a Code, Basic LLM Chain
    or Structured Output Parser node has no entry, when a Code node reads a
    node by name that the workflow does not contain, when `Save Episode` writes
-   another model or prompt version than the extraction uses, or when the
-   export still carries pinned data.
+   another model or prompt version than the extraction uses, when a Pushover
+   node does not read its user key from a variable, or when the export still
+   carries pinned data.
 
 ## Importing a workflow
 

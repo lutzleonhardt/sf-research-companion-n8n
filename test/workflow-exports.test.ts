@@ -43,6 +43,14 @@ const PROMPT_VERSION_IN_USE = textToPaste('prompts/extract-findings.system.md')
   .split('\n')[0]
   .replace('Prompt version: ', '');
 
+const pushoverNodeWithUserKey = (userKey: string) => ({
+  name: 'Notify Findings',
+  type: 'n8n-nodes-base.pushover',
+  parameters: { userKey },
+});
+const USER_KEY_OUTSIDE_VARIABLE =
+  'node "Notify Findings" does not read its Pushover user key from a variable';
+
 // The chain as an export holds it when both messages come from the repository.
 const extractFindingsWith = (userMessage: string) => ({
   name: 'Extract Findings',
@@ -207,6 +215,28 @@ describe('export check', () => {
     expect(findExportProblems(exportWithOtherVersion)).toEqual([
       'node "Save Episode" writes the prompt version "some-older-version", ' +
         `but the system message of node "Extract Findings" names "${PROMPT_VERSION_IN_USE}"`,
+    ]);
+  });
+
+  it('accepts a Pushover node that reads its user key from a variable', () => {
+    const nodeReadingVariable = pushoverNodeWithUserKey('={{ $vars.PUSHOVER_USER_KEY }}');
+
+    expect(findExportProblems({ nodes: [nodeReadingVariable] })).toEqual([]);
+  });
+
+  it('reports a Pushover node that holds its user key as a fixed value', () => {
+    const nodeWithFixedKey = pushoverNodeWithUserKey('synthetic-user-key');
+
+    expect(findExportProblems({ nodes: [nodeWithFixedKey] })).toEqual([USER_KEY_OUTSIDE_VARIABLE]);
+  });
+
+  it('reports a Pushover node whose expression holds a user key next to the variable', () => {
+    const nodeWithKeyInExpression = pushoverNodeWithUserKey(
+      "={{ $vars.PUSHOVER_USER_KEY ?? 'synthetic-user-key' }}",
+    );
+
+    expect(findExportProblems({ nodes: [nodeWithKeyInExpression] })).toEqual([
+      USER_KEY_OUTSIDE_VARIABLE,
     ]);
   });
 

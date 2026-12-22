@@ -897,6 +897,63 @@
       ],
       "id": "766a3f7d-d921-4b5f-97ac-b7426ec33c68",
       "name": "Mark Skipped"
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 4
+          },
+          "conditions": [
+            {
+              "id": "ff7659d8-c400-4b8d-b23a-c5f5fae9d178",
+              "leftValue": "={{ $('Verify Evidence').first().json.keptCount }}",
+              "rightValue": 0,
+              "operator": {
+                "type": "number",
+                "operation": "gt"
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.4,
+      "position": [
+        704,
+        -848
+      ],
+      "id": "da50b610-7be4-415a-bcf8-779e31c34290",
+      "name": "Has Findings"
+    },
+    {
+      "parameters": {
+        "userKey": "={{ $vars.PUSHOVER_USER_KEY }}",
+        "message": "={{ $('Verify Evidence').first().json.findings.slice(0, 3).map(f => f.timeLabel + ' ' + f.question).join('\\n\\n').slice(0, 1024) }}",
+        "priority": 0,
+        "additionalFields": {
+          "title": "={{ ('Findings: ' + $('Verify Evidence').first().json.keptCount + ' – ' + $('Verify Evidence').first().json.episodeTitle).slice(0, 250) }}"
+        }
+      },
+      "type": "n8n-nodes-base.pushover",
+      "typeVersion": 1,
+      "position": [
+        960,
+        -864
+      ],
+      "id": "00b5564e-1441-48cc-bd6b-2da2d7fb9858",
+      "name": "Notify Findings",
+      "credentials": {
+        "pushoverApi": {
+          "id": "gH9DRXQJeLp7a0zm",
+          "name": "Pushover account"
+        }
+      }
     }
   ],
   "pinData": {},
@@ -1044,14 +1101,40 @@
           }
         ]
       ]
+    },
+    "Has Findings": {
+      "main": [
+        [
+          {
+            "node": "Notify Findings",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Save Episode": {
+      "main": [
+        [
+          {
+            "node": "Has Findings",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
     }
   },
   "active": false,
   "settings": {
     "executionOrder": "v1",
-    "binaryMode": "separate"
+    "binaryMode": "separate",
+    "timeSavedMode": "fixed",
+    "errorWorkflow": "GXnV6Wsm3gT8ld3e",
+    "callerPolicy": "workflowsFromSameOwner",
+    "availableInMCP": false
   },
-  "versionId": "daca536d-0c97-426d-b3a3-fa08489e3b14",
+  "versionId": "f3a69e86-1a6d-4f51-94f4-b43f46335756",
   "meta": {
     "templateCredsSetupCompleted": true,
     "instanceId": "0070cdd513af1660cdd38d16fc5c8485f8c00def0e85982cb0ad8e56b93da362"
