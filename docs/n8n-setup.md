@@ -206,6 +206,43 @@ fails in a workflow that names it as its error workflow.
 - To try the handler on its own, choose **Execute workflow** in
   `SF Error Handler`. The Error Trigger then hands on an example event.
 
+## Reading the feed
+
+`SF Radar` reads the public feed of the podcast every hour and hands on the
+five newest episodes. Each carries the six fields that `Manual Episode` holds
+in `SF Analyze Episode`: `guid`, `title`, `publishedAt`, `episodeUrl`,
+`transcriptUrl` and `audioUrl`.
+
+- `Fetch Feed` requests the feed with **Response Format** set to **Text**,
+  which puts the whole feed into the field `data`. It has the node setting
+  **Retry On Fail**.
+- `Parse Feed` turns that text into one object, and `Split Episodes` turns its
+  list `rss.channel.item` into one item per episode.
+- The XML node represents an element by what it holds. An element with text
+  only is a string. An element with attributes is an object with one field per
+  attribute and its text under `_`. An element that occurs several times is a
+  list, and an element that is absent is no field at all.
+- `<guid>` carries an attribute, so `Map Episode` reads its text from `guid._`.
+- An episode with a published transcript has two `podcast:transcript`
+  elements, one of the type `application/json` and one of the type `text/vtt`;
+  most older episodes have none. `Map Episode` first makes a list of whatever
+  it finds, with `[… ?? []].flat()`, so that no element, one element and
+  several are read the same way. It then takes the `url` of the JSON element.
+  Without one, `transcriptUrl` is empty, and `SF Analyze Episode` stores the
+  episode as `skipped_no_transcript`.
+- `publishedAt` is `<pubDate>` as an ISO timestamp in UTC. The feed writes the
+  date as `Thu, 17 Dec 2026 08:29:11 +0000`, and `Sort By Date` compares text:
+  ISO timestamps of one time zone sort by time, the feed's form does not. That
+  is why `Map Episode` comes before `Sort By Date`.
+- The node **RSS Read** would replace `Fetch Feed`, `Parse Feed` and
+  `Split Episodes`, but it hands on only the first of several elements with
+  the same name. Which transcript an episode gets would then depend on the
+  order of the two elements in the feed.
+- In the workflow settings, **Save successful production executions** is
+  **Do not save**. A run holds the whole feed three times, as text, as one
+  object and as one item per episode, and a saved execution would store all of
+  it every hour.
+
 ## Exporting a workflow
 
 1. Remove pinned data: open every node that shows a pin and unpin its output.
@@ -217,8 +254,9 @@ fails in a workflow that names it as its error workflow.
    or Structured Output Parser node has no entry, when a Code node reads a
    node by name that the workflow does not contain, when `Save Episode` writes
    another model or prompt version than the extraction uses, when a Pushover
-   node does not read its user key from a variable, or when the export still
-   carries pinned data.
+   node does not read its user key from a variable, when `Map Episode` of
+   `SF Radar` hands on other fields than `Manual Episode` of
+   `SF Analyze Episode` holds, or when the export still carries pinned data.
 
 ## Importing a workflow
 

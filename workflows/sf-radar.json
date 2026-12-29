@@ -1,0 +1,244 @@
+{
+  "name": "SF Radar",
+  "nodes": [
+    {
+      "parameters": {
+        "rule": {
+          "interval": [
+            {
+              "field": "hours"
+            }
+          ]
+        }
+      },
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1.4,
+      "name": "Every Hour",
+      "position": [
+        -576,
+        16
+      ],
+      "id": "4ab749c4-44ae-4859-b533-8d18ef9c633f"
+    },
+    {
+      "parameters": {
+        "url": "https://podcastd45a61.podigee.io/feed/mp3",
+        "options": {
+          "response": {
+            "response": {
+              "responseFormat": "text"
+            }
+          }
+        }
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.5,
+      "name": "Fetch Feed",
+      "retryOnFail": true,
+      "position": [
+        -352,
+        16
+      ],
+      "id": "9ed3e477-a4c5-4211-a10e-b04fdaf66309"
+    },
+    {
+      "parameters": {
+        "options": {}
+      },
+      "type": "n8n-nodes-base.xml",
+      "typeVersion": 1,
+      "name": "Parse Feed",
+      "position": [
+        -128,
+        16
+      ],
+      "id": "1bc884c5-dfbc-4d9c-83f6-640a0690e4c5"
+    },
+    {
+      "parameters": {
+        "fieldToSplitOut": "rss.channel.item",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.splitOut",
+      "typeVersion": 1.1,
+      "name": "Split Episodes",
+      "position": [
+        96,
+        16
+      ],
+      "id": "e392f0e4-0d1e-43e1-9be9-b1f261a176b8"
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "7be14a83-b8ae-49b2-8aae-5f24ee561be6",
+              "name": "guid",
+              "value": "={{ $json.guid._ ?? $json.guid }}",
+              "type": "string"
+            },
+            {
+              "id": "e3d38e2d-f39b-436e-80e6-d66065dc8489",
+              "name": "title",
+              "value": "={{ $json.title }}",
+              "type": "string"
+            },
+            {
+              "id": "eff8f8bf-42b5-466d-b117-19cfc567c28c",
+              "name": "publishedAt",
+              "value": "={{ new Date($json.pubDate).toISOString() }}",
+              "type": "string"
+            },
+            {
+              "id": "199388be-5cb2-41ce-93cc-f03f23e5c0f0",
+              "name": "episodeUrl",
+              "value": "={{ $json.link }}",
+              "type": "string"
+            },
+            {
+              "id": "995b8421-0319-449d-807b-dbcc815e981a",
+              "name": "transcriptUrl",
+              "value": "={{ [$json['podcast:transcript'] ?? []].flat().find((transcript) => transcript.type === 'application/json')?.url ?? '' }}",
+              "type": "string"
+            },
+            {
+              "id": "6aa48328-ceda-46c1-9a83-7965f1751cd4",
+              "name": "audioUrl",
+              "value": "={{ $json.enclosure.url }}",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.5,
+      "name": "Map Episode",
+      "position": [
+        320,
+        16
+      ],
+      "id": "47353876-e165-40f6-8e2b-b3fb78c7f285"
+    },
+    {
+      "parameters": {
+        "sortFieldsUi": {
+          "sortField": [
+            {
+              "fieldName": "publishedAt",
+              "order": "descending"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.sort",
+      "typeVersion": 1,
+      "name": "Sort By Date",
+      "position": [
+        544,
+        16
+      ],
+      "id": "253ded66-5b20-4513-a3d4-12d59f04666b"
+    },
+    {
+      "parameters": {
+        "maxItems": 5
+      },
+      "type": "n8n-nodes-base.limit",
+      "typeVersion": 1,
+      "name": "Newest Episodes",
+      "position": [
+        768,
+        16
+      ],
+      "id": "b75c3660-8e15-459e-a2ab-d1acb0ce42f1"
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "Every Hour": {
+      "main": [
+        [
+          {
+            "node": "Fetch Feed",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Fetch Feed": {
+      "main": [
+        [
+          {
+            "node": "Parse Feed",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Parse Feed": {
+      "main": [
+        [
+          {
+            "node": "Split Episodes",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Split Episodes": {
+      "main": [
+        [
+          {
+            "node": "Map Episode",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Map Episode": {
+      "main": [
+        [
+          {
+            "node": "Sort By Date",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Sort By Date": {
+      "main": [
+        [
+          {
+            "node": "Newest Episodes",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1",
+    "binaryMode": "separate",
+    "timeSavedMode": "fixed",
+    "saveDataSuccessExecution": "none",
+    "callerPolicy": "workflowsFromSameOwner",
+    "availableInMCP": false
+  },
+  "versionId": "178e6db2-837d-46d4-b762-8dec0a36b5e3",
+  "meta": {
+    "instanceId": "0070cdd513af1660cdd38d16fc5c8485f8c00def0e85982cb0ad8e56b93da362"
+  },
+  "nodeGroups": [],
+  "id": "v1ZRZNiMm2rif9pR",
+  "tags": []
+}

@@ -1,7 +1,7 @@
 import { readdirSync, readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { CODE, LLM_CHAIN, OUTPUT_PARSER, textToPaste } from '../tools/node-contents.ts';
-import { findExportProblems } from './support/workflow-export-check.ts';
+import { episodeFieldDifferences, findExportProblems } from './support/workflow-export-check.ts';
 import type { WorkflowExport } from './support/workflow-export-check.ts';
 
 const workflowsDirectory = new URL('../workflows/', import.meta.url);
@@ -51,6 +51,27 @@ const pushoverNodeWithUserKey = (userKey: string) => ({
 const USER_KEY_OUTSIDE_VARIABLE =
   'node "Notify Findings" does not read its Pushover user key from a variable';
 
+const radarHandingOn = (fieldNames: string[]) => ({
+  nodes: [
+    {
+      name: 'Map Episode',
+      type: 'n8n-nodes-base.set',
+      parameters: { assignments: { assignments: fieldNames.map((name) => ({ name })) } },
+    },
+  ],
+});
+const analysisHolding = (fieldNames: string[]) => ({
+  nodes: [
+    {
+      name: 'Manual Episode',
+      type: 'n8n-nodes-base.set',
+      parameters: {
+        jsonOutput: JSON.stringify(Object.fromEntries(fieldNames.map((name) => [name, 'synthetic']))),
+      },
+    },
+  ],
+});
+
 // The chain as an export holds it when both messages come from the repository.
 const extractFindingsWith = (userMessage: string) => ({
   name: 'Extract Findings',
@@ -72,6 +93,13 @@ describe('exported workflows', () => {
     }
 
     expect(problemsByFile).toEqual({});
+  });
+
+  it('hand on the same episode fields from the Radar as the analysis holds for a run on demand', () => {
+    const radar = readExport('sf-radar.json', workflowsDirectory);
+    const analysis = readExport('sf-analyze-episode.json', workflowsDirectory);
+
+    expect(episodeFieldDifferences(radar, analysis)).toEqual([]);
   });
 });
 
@@ -244,5 +272,24 @@ describe('export check', () => {
     const problems = findExportProblems(readExport('pinned-data.json', syntheticExportsDirectory));
 
     expect(problems).toEqual(['pinned data on: Manual Episode']);
+  });
+});
+
+describe('episode fields of the Radar', () => {
+  it('accepts a Map Episode that hands on the fields Manual Episode holds, in any order', () => {
+    const radar = radarHandingOn(['title', 'guid']);
+    const analysis = analysisHolding(['guid', 'title']);
+
+    expect(episodeFieldDifferences(radar, analysis)).toEqual([]);
+  });
+
+  it('reports a field that only one of the two nodes has', () => {
+    const radar = radarHandingOn(['guid', 'transcriptURL']);
+    const analysis = analysisHolding(['guid', 'transcriptUrl']);
+
+    expect(episodeFieldDifferences(radar, analysis)).toEqual([
+      'node "Map Episode" hands on "transcriptURL", which node "Manual Episode" does not hold',
+      'node "Map Episode" does not hand on "transcriptUrl", which node "Manual Episode" holds',
+    ]);
   });
 });

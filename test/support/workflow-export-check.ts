@@ -31,6 +31,10 @@ interface ExportedNode {
     columns?: { value?: Record<string, unknown> | null };
     /** Pushover: the key of the user who receives the push. */
     userKey?: string;
+    /** Edit Fields with single fields: the fields it sets. */
+    assignments?: { assignments?: { name: string }[] };
+    /** Edit Fields in JSON mode: the item it hands on, as JSON text. */
+    jsonOutput?: string;
   };
 }
 
@@ -58,6 +62,29 @@ export function findExportProblems(workflowExport: WorkflowExport): string[] {
   problems.push(...provenanceDifferences(workflowExport.nodes));
 
   return problems;
+}
+
+/**
+ * `Map Episode` of the Radar hands on the episode fields that `Manual Episode` of the analysis
+ * holds for a run on demand. Names every field that only one of the two nodes has.
+ */
+export function episodeFieldDifferences(radar: WorkflowExport, analysis: WorkflowExport): string[] {
+  const mapEpisode = radar.nodes.find((node) => node.name === 'Map Episode');
+  const manualEpisode = analysis.nodes.find((node) => node.name === 'Manual Episode');
+
+  const handedOn = (mapEpisode?.parameters.assignments?.assignments ?? []).map((field) => field.name);
+  const held = Object.keys(JSON.parse(manualEpisode?.parameters.jsonOutput ?? '{}'));
+
+  const onlyHandedOn = handedOn.filter((name) => !held.includes(name));
+  const onlyHeld = held.filter((name) => !handedOn.includes(name));
+  return [
+    ...onlyHandedOn.map(
+      (name) => `node "Map Episode" hands on "${name}", which node "Manual Episode" does not hold`,
+    ),
+    ...onlyHeld.map(
+      (name) => `node "Map Episode" does not hand on "${name}", which node "Manual Episode" holds`,
+    ),
+  ];
 }
 
 const TYPES_WITH_CONTENT: string[] = [CODE, LLM_CHAIN, OUTPUT_PARSER];
