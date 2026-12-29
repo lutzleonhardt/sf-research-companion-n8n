@@ -10,8 +10,8 @@
       "type": "n8n-nodes-base.set",
       "typeVersion": 3.5,
       "position": [
-        -1648,
-        -1072
+        -1792,
+        -1312
       ],
       "id": "d6e752c0-f6ef-4dcb-8e5c-0e734fd03245",
       "name": "Manual Episode"
@@ -21,8 +21,8 @@
       "type": "n8n-nodes-base.manualTrigger",
       "typeVersion": 1,
       "position": [
-        -1904,
-        -1088
+        -2048,
+        -1328
       ],
       "id": "986bdbde-76f4-4ca9-89d8-c00fe7487313",
       "name": "Run On Demand"
@@ -41,8 +41,8 @@
       "type": "n8n-nodes-base.httpRequest",
       "typeVersion": 4.5,
       "position": [
-        -1072,
-        -1088
+        -1216,
+        -1328
       ],
       "id": "bec0a1ae-8480-4bfd-9293-d16a625f01a9",
       "name": "Fetch Transcript",
@@ -76,8 +76,8 @@
       "type": "n8n-nodes-base.if",
       "typeVersion": 2.4,
       "position": [
-        -1312,
-        -1072
+        -1456,
+        -1312
       ],
       "id": "4ae359d6-2926-472a-8520-ee52710fc3e4",
       "name": "Has Transcript"
@@ -89,8 +89,8 @@
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
       "position": [
-        -800,
-        -1088
+        -944,
+        -1328
       ],
       "id": "59ece629-c5e5-4292-a3e4-edc463379b7f",
       "name": "Prepare Transcript"
@@ -109,8 +109,8 @@
       "type": "@n8n/n8n-nodes-langchain.lmChatOpenAi",
       "typeVersion": 1.3,
       "position": [
-        -640,
-        -864
+        -784,
+        -1104
       ],
       "id": "650ad0c3-330e-47a2-bb1c-ee6490e6c315",
       "name": "OpenAI Chat Model",
@@ -129,8 +129,8 @@
       "type": "@n8n/n8n-nodes-langchain.outputParserStructured",
       "typeVersion": 1.3,
       "position": [
-        -384,
-        -864
+        -528,
+        -1104
       ],
       "id": "0244c4ee-4655-4946-b601-12bef2c720aa",
       "name": "Findings Schema"
@@ -152,8 +152,8 @@
       "type": "@n8n/n8n-nodes-langchain.chainLlm",
       "typeVersion": 1.9,
       "position": [
-        -576,
-        -1088
+        -720,
+        -1328
       ],
       "id": "8f65a919-7bde-4977-862f-c05f3eba1131",
       "name": "Extract Findings",
@@ -166,8 +166,8 @@
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
       "position": [
-        -224,
-        -1088
+        -368,
+        -1328
       ],
       "id": "f818c957-b1bf-4d09-b294-52ef37b8e92d",
       "name": "Verify Evidence"
@@ -331,8 +331,8 @@
       "type": "n8n-nodes-base.dataTable",
       "typeVersion": 1.1,
       "position": [
-        32,
-        -1088
+        -112,
+        -1328
       ],
       "id": "0d0f2d69-710b-4fb2-ba05-e2665427b1dd",
       "name": "Clear Findings",
@@ -345,8 +345,8 @@
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
       "position": [
-        336,
-        -1088
+        192,
+        -1328
       ],
       "id": "80fe13f4-70d5-48a6-b6e6-2a3e25cceddd",
       "name": "Split Findings"
@@ -559,8 +559,8 @@
       "type": "n8n-nodes-base.dataTable",
       "typeVersion": 1.1,
       "position": [
-        704,
-        -1088
+        560,
+        -1328
       ],
       "id": "b73c223f-0317-4852-913a-bd2c46122819",
       "name": "Insert Finding"
@@ -728,8 +728,8 @@
       "type": "n8n-nodes-base.dataTable",
       "typeVersion": 1.1,
       "position": [
-        336,
-        -848
+        192,
+        -1088
       ],
       "id": "bcba3b45-6278-4e95-b709-583265bed9aa",
       "name": "Save Episode",
@@ -892,8 +892,8 @@
       "type": "n8n-nodes-base.dataTable",
       "typeVersion": 1.1,
       "position": [
-        -1120,
-        -864
+        -1264,
+        -1104
       ],
       "id": "766a3f7d-d921-4b5f-97ac-b7426ec33c68",
       "name": "Mark Skipped"
@@ -925,8 +925,8 @@
       "type": "n8n-nodes-base.if",
       "typeVersion": 2.4,
       "position": [
-        704,
-        -848
+        560,
+        -1088
       ],
       "id": "da50b610-7be4-415a-bcf8-779e31c34290",
       "name": "Has Findings"
@@ -943,8 +943,8 @@
       "type": "n8n-nodes-base.pushover",
       "typeVersion": 1,
       "position": [
-        960,
-        -864
+        816,
+        -1104
       ],
       "id": "00b5564e-1441-48cc-bd6b-2da2d7fb9858",
       "name": "Notify Findings",
@@ -954,6 +954,40 @@
           "name": "Pushover account"
         }
       }
+    },
+    {
+      "parameters": {
+        "workflowInputs": {
+          "values": [
+            {
+              "name": "guid"
+            },
+            {
+              "name": "title"
+            },
+            {
+              "name": "publishedAt"
+            },
+            {
+              "name": "episodeUrl"
+            },
+            {
+              "name": "transcriptUrl"
+            },
+            {
+              "name": "audioUrl"
+            }
+          ]
+        }
+      },
+      "type": "n8n-nodes-base.executeWorkflowTrigger",
+      "typeVersion": 1.3,
+      "position": [
+        -2048,
+        -1056
+      ],
+      "name": "From Radar",
+      "id": "3e99cb78-bf53-492e-9ae5-c6e63a192d9a"
     }
   ],
   "pinData": {},
@@ -1123,9 +1157,20 @@
           }
         ]
       ]
+    },
+    "From Radar": {
+      "main": [
+        [
+          {
+            "node": "Has Transcript",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
     }
   },
-  "active": false,
+  "active": true,
   "settings": {
     "executionOrder": "v1",
     "binaryMode": "separate",
@@ -1134,7 +1179,7 @@
     "callerPolicy": "workflowsFromSameOwner",
     "availableInMCP": false
   },
-  "versionId": "f3a69e86-1a6d-4f51-94f4-b43f46335756",
+  "versionId": "1896254c-3ac6-4752-a7f9-e13570504120",
   "meta": {
     "templateCredsSetupCompleted": true,
     "instanceId": "0070cdd513af1660cdd38d16fc5c8485f8c00def0e85982cb0ad8e56b93da362"

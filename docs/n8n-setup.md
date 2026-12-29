@@ -90,8 +90,10 @@ checks it and tests import it, and generates the node's code from that module.
 ## Data tables
 
 `SF Analyze Episode` writes its results to two data tables of the n8n
-instance. The tables belong to the project, not to a workflow, and an export
-does not contain them. The workflow holds two nodes that create them:
+instance, and `SF Radar` adds the row of an episode to the first of them
+before its analysis starts. The tables belong to the project, not to a
+workflow, and an export does not contain them. `SF Analyze Episode` holds two
+nodes that create them:
 
 - Before the first run, open the node `Create sf_findings` and choose
   **Execute step**. It runs `Create sf_episodes` first. The two nodes hang on
@@ -110,7 +112,7 @@ does not contain them. The workflow holds two nodes that create them:
 | `episodeUrl` | string | |
 | `transcriptUrl` | string | Empty when the episode has no published transcript |
 | `publishedAt` | date | |
-| `status` | string | `done` or `skipped_no_transcript` |
+| `status` | string | `queued`, `done` or `skipped_no_transcript` |
 | `transcriptSource` | string | `feed` |
 | `model` | string | The model that extracted the findings |
 | `promptVersion` | string | The version of the prompt it was given |
@@ -159,8 +161,9 @@ The nodes that write to the tables depend on these settings:
   episode is marked `done` after its findings are stored.
 
 A column has a name and a type only, so nothing but the workflow keeps rows
-unique. `Save Episode` and `Mark Skipped` upsert by `guid`, which leaves one
-row per episode. `Clear Findings` deletes the rows of the episode before
+unique. `Queue Episode` inserts a row only for a `guid` that `Unseen Only` did
+not find, and `Save Episode` and `Mark Skipped` upsert by `guid`, which leaves
+one row per episode. `Clear Findings` deletes the rows of the episode before
 `Insert Finding` writes the new ones, so analyzing an episode again replaces
 its findings, and `findingId` is unique only together with `guid`.
 
@@ -196,9 +199,13 @@ kept at least one finding.
 `SF Error Handler` starts with an Error Trigger. n8n runs it when an execution
 fails in a workflow that names it as its error workflow.
 
-- In `SF Analyze Episode`, open the workflow menu, choose **Settings** and
-  select `SF Error Handler` under **Error Workflow**. The export stores the id
-  of that workflow, so select it again after an import into another instance.
+- In `SF Analyze Episode` and in `SF Radar`, open the workflow menu, choose
+  **Settings** and select `SF Error Handler` under **Error Workflow**. The
+  export stores the id of that workflow, so select it again after an import
+  into another instance.
+- An analysis that the Radar started is an execution of `SF Analyze Episode`:
+  when it fails, n8n starts the error workflow that `SF Analyze Episode`
+  names, and the Radar's run is not affected.
 - Publish `SF Error Handler`. n8n does not start an error workflow that is not
   published.
 - n8n starts no error workflow for a manual execution: a run started with
@@ -243,6 +250,69 @@ in `SF Analyze Episode`: `guid`, `title`, `publishedAt`, `episodeUrl`,
   object and as one item per episode, and a saved execution would store all of
   it every hour.
 
+## Handing episodes to the analysis
+
+Behind `Newest Episodes`, `SF Radar` starts one analysis for every episode
+that `sf_episodes` does not list yet.
+
+- `Unseen Only` is a Data Table node with the operation **If Row Does Not
+  Exist** and the condition that `guid` equals `{{ $json.guid }}`. It hands on
+  the items without a row. When every episode is listed it hands on nothing,
+  and the run ends there.
+- `Queue Episode` inserts one row per item with the status `queued`, before
+  the analysis starts. That row is the only guard against a second start: the
+  next run finds the `guid`. The Radar compares nothing but the `guid`, so it
+  starts no listed episode again, whatever the status of its row.
+- `Start Analysis` is an Execute Sub-workflow node that calls
+  `SF Analyze Episode`. **Mode** is **Run once for each item**, which gives
+  every episode an execution of its own. The option **Wait For Sub-Workflow
+  Completion** is off: the Radar does not wait, and a failing analysis fails
+  only its own execution.
+- `Start Analysis` reads the six fields from `Unseen Only`, with
+  `{{ $('Unseen Only').item.json.guid }}` and so on. Its own input is the row
+  that `Queue Episode` inserted, and `sf_episodes` has no column `audioUrl`.
+- `From Radar` in `SF Analyze Episode` is the trigger **When Executed by
+  Another Workflow** with the six fields as inputs of the type **String**. It
+  is connected to `Has Transcript`, as `Manual Episode` is. The nodes behind
+  read the episode from `Has Transcript`, so both entries take the same path.
+- `From Radar` hands on the inputs it declares and nothing else, and it fills
+  an input that it does not receive with `null`. A misspelled name therefore
+  fails no run, which is why the export check compares the names.
+- A failed analysis leaves its episode `queued`, and the Radar does not start
+  it again. Resume it with a retry of the failed execution, as described
+  below.
+
+## Publishing and workflow settings
+
+The schedule of `SF Radar` fires only while the workflow is published, and a
+run that the schedule started calls the published version of
+`SF Analyze Episode`.
+
+- Publish `SF Error Handler` first, then `SF Analyze Episode`, then
+  `SF Radar`. While `SF Analyze Episode` is not published, `Start Analysis`
+  fails after `Queue Episode` has inserted the rows.
+- Publishing `SF Radar` starts the hourly runs. The first one analyzes each of
+  the five newest episodes that `sf_episodes` does not list: up to five calls
+  of the model and five pushes.
+- After a change to `SF Analyze Episode`, publish it again. Until then the
+  scheduled runs of the Radar call the version published before. A run of the
+  Radar that is started in the editor calls the saved draft instead.
+- Settings of `SF Radar`: **Error Workflow** is `SF Error Handler`, and
+  successful executions are not saved (see "Reading the feed"). Failed ones
+  are, which is the default.
+- Settings of `SF Analyze Episode`: **Error Workflow** is `SF Error Handler`,
+  and executions are saved, which is the default. Only a stored execution can
+  be retried.
+- To resume a failed analysis, open the executions of `SF Analyze Episode`
+  and choose **Retry execution** on the failed one. The retry continues at
+  the node that failed, with the data the execution stored. **Retry with
+  currently saved workflow** runs the workflow as it is saved now, which is
+  the choice after a fix; **Retry with original workflow** runs it as it was
+  when the execution failed.
+- When `Start Analysis` itself fails, the episodes of that run are `queued`
+  and no analysis was started. Retry the failed execution of `SF Radar` the
+  same way.
+
 ## Exporting a workflow
 
 1. Remove pinned data: open every node that shows a pin and unpin its output.
@@ -254,12 +324,18 @@ in `SF Analyze Episode`: `guid`, `title`, `publishedAt`, `episodeUrl`,
    or Structured Output Parser node has no entry, when a Code node reads a
    node by name that the workflow does not contain, when `Save Episode` writes
    another model or prompt version than the extraction uses, when a Pushover
-   node does not read its user key from a variable, when `Map Episode` of
-   `SF Radar` hands on other fields than `Manual Episode` of
-   `SF Analyze Episode` holds, or when the export still carries pinned data.
+   node does not read its user key from a variable, when `Map Episode` or
+   `Start Analysis` of `SF Radar` or `From Radar` of `SF Analyze Episode`
+   states other episode fields than `Manual Episode` holds, or when the export
+   still carries pinned data.
 
 ## Importing a workflow
 
 1. Create a new workflow in n8n.
 2. Open the workflow menu and choose **Import from File...**.
 3. Select the export from `workflows/`.
+4. An export holds the ids that other workflows have on the instance it came
+   from. In `Start Analysis` of `SF Radar`, select `SF Analyze Episode` again,
+   and select the error workflow again as described above.
+5. Publish the workflows as described under "Publishing and workflow
+   settings".

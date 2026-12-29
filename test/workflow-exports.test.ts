@@ -51,23 +51,37 @@ const pushoverNodeWithUserKey = (userKey: string) => ({
 const USER_KEY_OUTSIDE_VARIABLE =
   'node "Notify Findings" does not read its Pushover user key from a variable';
 
-const radarHandingOn = (fieldNames: string[]) => ({
+// A Radar whose `Map Episode` hands on and whose `Start Analysis` passes the given fields.
+const radarStating = (handedOn: string[], passed: string[]) => ({
   nodes: [
     {
       name: 'Map Episode',
       type: 'n8n-nodes-base.set',
-      parameters: { assignments: { assignments: fieldNames.map((name) => ({ name })) } },
+      parameters: { assignments: { assignments: handedOn.map((name) => ({ name })) } },
+    },
+    {
+      name: 'Start Analysis',
+      type: 'n8n-nodes-base.executeWorkflow',
+      parameters: {
+        workflowInputs: { value: Object.fromEntries(passed.map((name) => [name, 'synthetic'])) },
+      },
     },
   ],
 });
-const analysisHolding = (fieldNames: string[]) => ({
+// An analysis whose `Manual Episode` holds and whose `From Radar` takes the given fields.
+const analysisStating = (held: string[], taken: string[]) => ({
   nodes: [
     {
       name: 'Manual Episode',
       type: 'n8n-nodes-base.set',
       parameters: {
-        jsonOutput: JSON.stringify(Object.fromEntries(fieldNames.map((name) => [name, 'synthetic']))),
+        jsonOutput: JSON.stringify(Object.fromEntries(held.map((name) => [name, 'synthetic']))),
       },
+    },
+    {
+      name: 'From Radar',
+      type: 'n8n-nodes-base.executeWorkflowTrigger',
+      parameters: { workflowInputs: { values: taken.map((name) => ({ name })) } },
     },
   ],
 });
@@ -95,7 +109,7 @@ describe('exported workflows', () => {
     expect(problemsByFile).toEqual({});
   });
 
-  it('hand on the same episode fields from the Radar as the analysis holds for a run on demand', () => {
+  it('state the same episode fields in the Radar and in both entries of the analysis', () => {
     const radar = readExport('sf-radar.json', workflowsDirectory);
     const analysis = readExport('sf-analyze-episode.json', workflowsDirectory);
 
@@ -275,21 +289,40 @@ describe('export check', () => {
   });
 });
 
-describe('episode fields of the Radar', () => {
-  it('accepts a Map Episode that hands on the fields Manual Episode holds, in any order', () => {
-    const radar = radarHandingOn(['title', 'guid']);
-    const analysis = analysisHolding(['guid', 'title']);
+describe('episode fields of the Radar and the analysis', () => {
+  it('accepts four nodes that state the same fields, in any order', () => {
+    const radar = radarStating(['title', 'guid'], ['guid', 'title']);
+    const analysis = analysisStating(['guid', 'title'], ['title', 'guid']);
 
     expect(episodeFieldDifferences(radar, analysis)).toEqual([]);
   });
 
-  it('reports a field that only one of the two nodes has', () => {
-    const radar = radarHandingOn(['guid', 'transcriptURL']);
-    const analysis = analysisHolding(['guid', 'transcriptUrl']);
+  it('reports a field that only one of Map Episode and Manual Episode has', () => {
+    const radar = radarStating(['guid', 'transcriptURL'], ['guid', 'transcriptUrl']);
+    const analysis = analysisStating(['guid', 'transcriptUrl'], ['guid', 'transcriptUrl']);
 
     expect(episodeFieldDifferences(radar, analysis)).toEqual([
-      'node "Map Episode" hands on "transcriptURL", which node "Manual Episode" does not hold',
-      'node "Map Episode" does not hand on "transcriptUrl", which node "Manual Episode" holds',
+      'node "Map Episode" has the episode field "transcriptURL", which node "Manual Episode" does not hold',
+      'node "Map Episode" lacks the episode field "transcriptUrl", which node "Manual Episode" holds',
+    ]);
+  });
+
+  it('reports an input that From Radar takes under another name than Manual Episode holds', () => {
+    const radar = radarStating(['guid', 'transcriptUrl'], ['guid', 'transcriptUrl']);
+    const analysis = analysisStating(['guid', 'transcriptUrl'], ['guid', 'transcriptURL']);
+
+    expect(episodeFieldDifferences(radar, analysis)).toEqual([
+      'node "From Radar" has the episode field "transcriptURL", which node "Manual Episode" does not hold',
+      'node "From Radar" lacks the episode field "transcriptUrl", which node "Manual Episode" holds',
+    ]);
+  });
+
+  it('reports a field that Start Analysis does not pass', () => {
+    const radar = radarStating(['guid', 'audioUrl'], ['guid']);
+    const analysis = analysisStating(['guid', 'audioUrl'], ['guid', 'audioUrl']);
+
+    expect(episodeFieldDifferences(radar, analysis)).toEqual([
+      'node "Start Analysis" lacks the episode field "audioUrl", which node "Manual Episode" holds',
     ]);
   });
 });

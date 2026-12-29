@@ -154,6 +154,285 @@
         16
       ],
       "id": "b75c3660-8e15-459e-a2ab-d1acb0ce42f1"
+    },
+    {
+      "parameters": {
+        "operation": "rowNotExists",
+        "dataTableId": {
+          "__rl": true,
+          "mode": "name",
+          "value": "sf_episodes"
+        },
+        "filters": {
+          "conditions": [
+            {
+              "keyName": "guid",
+              "keyValue": "={{ $json.guid }}"
+            }
+          ]
+        }
+      },
+      "type": "n8n-nodes-base.dataTable",
+      "typeVersion": 1.1,
+      "position": [
+        944,
+        16
+      ],
+      "name": "Unseen Only",
+      "id": "47adba5e-2e5f-4174-8e33-9706d766b08b"
+    },
+    {
+      "parameters": {
+        "dataTableId": {
+          "__rl": true,
+          "mode": "name",
+          "value": "sf_episodes"
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "guid": "={{ $json.guid }}",
+            "title": "={{ $json.title }}",
+            "episodeUrl": "={{ $json.episodeUrl }}",
+            "transcriptUrl": "={{ $json.transcriptUrl }}",
+            "publishedAt": "={{ $json.publishedAt }}",
+            "status": "queued"
+          },
+          "matchingColumns": [],
+          "schema": [
+            {
+              "id": "guid",
+              "displayName": "guid",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "title",
+              "displayName": "title",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "episodeUrl",
+              "displayName": "episodeUrl",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "transcriptUrl",
+              "displayName": "transcriptUrl",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "publishedAt",
+              "displayName": "publishedAt",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "dateTime",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "status",
+              "displayName": "status",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "transcriptSource",
+              "displayName": "transcriptSource",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": true
+            },
+            {
+              "id": "model",
+              "displayName": "model",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": true
+            },
+            {
+              "id": "promptVersion",
+              "displayName": "promptVersion",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": true
+            },
+            {
+              "id": "analyzedAt",
+              "displayName": "analyzedAt",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "dateTime",
+              "readOnly": false,
+              "removed": true
+            },
+            {
+              "id": "findingsCount",
+              "displayName": "findingsCount",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "number",
+              "readOnly": false,
+              "removed": true
+            },
+            {
+              "id": "droppedCount",
+              "displayName": "droppedCount",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "number",
+              "readOnly": false,
+              "removed": true
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": false
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.dataTable",
+      "typeVersion": 1.1,
+      "position": [
+        1168,
+        16
+      ],
+      "name": "Queue Episode",
+      "id": "8b7ea037-7cbd-4068-8c13-bc7d57a49696"
+    },
+    {
+      "parameters": {
+        "workflowId": {
+          "__rl": true,
+          "value": "aAdm2q3KDihWNLF2",
+          "mode": "list",
+          "cachedResultUrl": "/workflow/aAdm2q3KDihWNLF2",
+          "cachedResultName": "SF Analyze Episode"
+        },
+        "workflowInputs": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "guid": "={{ $('Unseen Only').item.json.guid }}",
+            "title": "={{ $('Unseen Only').item.json.title }}",
+            "publishedAt": "={{ $('Unseen Only').item.json.publishedAt }}",
+            "episodeUrl": "={{ $('Unseen Only').item.json.episodeUrl }}",
+            "transcriptUrl": "={{ $('Unseen Only').item.json.transcriptUrl }}",
+            "audioUrl": "={{ $('Unseen Only').item.json.audioUrl }}"
+          },
+          "matchingColumns": [],
+          "schema": [
+            {
+              "id": "guid",
+              "displayName": "guid",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string",
+              "removed": false
+            },
+            {
+              "id": "title",
+              "displayName": "title",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string",
+              "removed": false
+            },
+            {
+              "id": "publishedAt",
+              "displayName": "publishedAt",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string",
+              "removed": false
+            },
+            {
+              "id": "episodeUrl",
+              "displayName": "episodeUrl",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string",
+              "removed": false
+            },
+            {
+              "id": "transcriptUrl",
+              "displayName": "transcriptUrl",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string",
+              "removed": false
+            },
+            {
+              "id": "audioUrl",
+              "displayName": "audioUrl",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string",
+              "removed": false
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": true
+        },
+        "mode": "each",
+        "options": {
+          "waitForSubWorkflow": false
+        }
+      },
+      "type": "n8n-nodes-base.executeWorkflow",
+      "typeVersion": 1.4,
+      "position": [
+        1392,
+        16
+      ],
+      "name": "Start Analysis",
+      "id": "13242b7a-ff9c-4acd-a7d0-d35028e62d1e"
     }
   ],
   "pinData": {},
@@ -223,18 +502,52 @@
           }
         ]
       ]
+    },
+    "Unseen Only": {
+      "main": [
+        [
+          {
+            "node": "Queue Episode",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Queue Episode": {
+      "main": [
+        [
+          {
+            "node": "Start Analysis",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Newest Episodes": {
+      "main": [
+        [
+          {
+            "node": "Unseen Only",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
     }
   },
-  "active": false,
+  "active": true,
   "settings": {
     "executionOrder": "v1",
     "binaryMode": "separate",
     "timeSavedMode": "fixed",
     "saveDataSuccessExecution": "none",
     "callerPolicy": "workflowsFromSameOwner",
-    "availableInMCP": false
+    "availableInMCP": false,
+    "errorWorkflow": "GXnV6Wsm3gT8ld3e"
   },
-  "versionId": "178e6db2-837d-46d4-b762-8dec0a36b5e3",
+  "versionId": "85a461b5-b14e-4cad-bd4d-ca7e83ffde45",
   "meta": {
     "instanceId": "0070cdd513af1660cdd38d16fc5c8485f8c00def0e85982cb0ad8e56b93da362"
   },

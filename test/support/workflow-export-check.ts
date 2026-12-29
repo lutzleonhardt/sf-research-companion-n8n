@@ -35,6 +35,11 @@ interface ExportedNode {
     assignments?: { assignments?: { name: string }[] };
     /** Edit Fields in JSON mode: the item it hands on, as JSON text. */
     jsonOutput?: string;
+    /**
+     * Execute Sub-workflow: the inputs it passes, by name, under `value`.
+     * Sub-workflow trigger: the inputs it takes, under `values`.
+     */
+    workflowInputs?: { value?: Record<string, unknown> | null; values?: { name: string }[] };
   };
 }
 
@@ -65,24 +70,45 @@ export function findExportProblems(workflowExport: WorkflowExport): string[] {
 }
 
 /**
- * `Map Episode` of the Radar hands on the episode fields that `Manual Episode` of the analysis
- * holds for a run on demand. Names every field that only one of the two nodes has.
+ * Four nodes state the fields of an episode: `Map Episode` and `Start Analysis` of the Radar,
+ * `From Radar` and `Manual Episode` of the analysis. Names every field that `Manual Episode` holds
+ * and another node lacks, or the other way round. `From Radar` fills an input it does not receive
+ * with null, so a misspelled name fails no run.
  */
 export function episodeFieldDifferences(radar: WorkflowExport, analysis: WorkflowExport): string[] {
-  const mapEpisode = radar.nodes.find((node) => node.name === 'Map Episode');
-  const manualEpisode = analysis.nodes.find((node) => node.name === 'Manual Episode');
-
-  const handedOn = (mapEpisode?.parameters.assignments?.assignments ?? []).map((field) => field.name);
+  const manualEpisode = nodeNamed(analysis, 'Manual Episode');
   const held = Object.keys(JSON.parse(manualEpisode?.parameters.jsonOutput ?? '{}'));
 
-  const onlyHandedOn = handedOn.filter((name) => !held.includes(name));
-  const onlyHeld = held.filter((name) => !handedOn.includes(name));
+  const mapEpisode = nodeNamed(radar, 'Map Episode');
+  const startAnalysis = nodeNamed(radar, 'Start Analysis');
+  const fromRadar = nodeNamed(analysis, 'From Radar');
+  const handedOn = (mapEpisode?.parameters.assignments?.assignments ?? []).map((field) => field.name);
+  const passed = Object.keys(startAnalysis?.parameters.workflowInputs?.value ?? {});
+  const taken = (fromRadar?.parameters.workflowInputs?.values ?? []).map((input) => input.name);
+
   return [
-    ...onlyHandedOn.map(
-      (name) => `node "Map Episode" hands on "${name}", which node "Manual Episode" does not hold`,
+    ...differencesFromHeldFields('Map Episode', handedOn, held),
+    ...differencesFromHeldFields('Start Analysis', passed, held),
+    ...differencesFromHeldFields('From Radar', taken, held),
+  ];
+}
+
+function nodeNamed(workflowExport: WorkflowExport, name: string): ExportedNode | undefined {
+  return workflowExport.nodes.find((node) => node.name === name);
+}
+
+function differencesFromHeldFields(nodeName: string, stated: string[], held: string[]): string[] {
+  const onlyStated = stated.filter((name) => !held.includes(name));
+  const onlyHeld = held.filter((name) => !stated.includes(name));
+  return [
+    ...onlyStated.map(
+      (name) =>
+        `node "${nodeName}" has the episode field "${name}", ` +
+        'which node "Manual Episode" does not hold',
     ),
     ...onlyHeld.map(
-      (name) => `node "Map Episode" does not hand on "${name}", which node "Manual Episode" holds`,
+      (name) =>
+        `node "${nodeName}" lacks the episode field "${name}", which node "Manual Episode" holds`,
     ),
   ];
 }
